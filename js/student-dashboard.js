@@ -116,32 +116,32 @@ if (!dashboard) {
     return element;
   }
 
-  function announcementDate(item) {
-    const value =
-      item.announcementDate ||
-      item.createdAt ||
-      item.timestamp ||
-      item.date ||
-      item.updatedAt;
+function announcementDate(item) {
+  const value =
+    item.createdAt ||
+    item.timestamp ||
+    item.updatedAt ||
+    item.announcementDate ||
+    item.date;
 
-    if (value && typeof value.toDate === "function") {
-      return value.toDate();
-    }
-
-    if (value instanceof Date) {
-      return value;
-    }
-
-    if (typeof value === "string" || typeof value === "number") {
-      const date = new Date(value);
-
-      if (!Number.isNaN(date.getTime())) {
-        return date;
-      }
-    }
-
-    return null;
+  if (value && typeof value.toDate === "function") {
+    return value.toDate();
   }
+
+  if (value instanceof Date) {
+    return value;
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    const date = new Date(value);
+
+    if (!Number.isNaN(date.getTime())) {
+      return date;
+    }
+  }
+
+  return null;
+}
 
   function formatAnnouncementDate(item) {
     const date = announcementDate(item);
