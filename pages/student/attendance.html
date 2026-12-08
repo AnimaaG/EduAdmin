@@ -12,83 +12,91 @@
   <script src="../../js/student-sidebar.js" defer></script>
   <script type="module" src="../../js/account-menu.js"></script>
   <script type="module" src="../../js/student-attendance.js"></script>
-  <style>
-@media screen and (max-width: 768px) {
+<style>
+    @media screen and (max-width: 768px) {
 
-  /* Prevent page overflow */
-  .dashboard-main,
-  .dashboard-section {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
+      .dashboard-main,
+      .dashboard-section {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+      }
 
-  /* Attendance History table container */
-  .table-container:has(#attendance-history-range-body) {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    border-radius: 10px;
-  }
+      /* Enable horizontal scrolling */
+      .table-container:has(#attendance-history-range-body) {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
 
-  /* Attendance History table */
-  .data-table:has(#attendance-history-range-body) {
-    width: 100%;
-    min-width: 720px;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
+      /* Override existing fixed table layout */
+      .table-container:has(#attendance-history-range-body) .data-table {
+        display: table !important;
+        table-layout: auto !important;
+        width: 850px !important;
+        min-width: 850px !important;
+        max-width: none !important;
+        border-collapse: collapse;
+      }
 
-  /* Table headings */
-  .data-table:has(#attendance-history-range-body) th {
-    padding: 10px 8px;
-    font-size: 11px;
-    white-space: nowrap;
-    text-align: left;
-  }
+      /* Prevent overlapping text */
+      .data-table:has(#attendance-history-range-body) th,
+      .data-table:has(#attendance-history-range-body) td {
+        padding: 12px 10px !important;
+        font-size: 12px !important;
+        white-space: nowrap !important;
+        vertical-align: top !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        text-align: left !important;
+      }
 
-  /* Table cells */
-  #attendance-history-range-body td {
-    padding: 10px 8px;
-    font-size: 12px;
-    vertical-align: top;
-    white-space: nowrap;
-  }
+      /* Date */
+      .data-table:has(#attendance-history-range-body)
+      :is(th, td):nth-child(1) {
+        min-width: 110px !important;
+      }
 
-  /* Original / Updated History column */
-  #attendance-history-range-body td:nth-child(6) {
-    min-width: 180px;
-    max-width: 250px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    line-height: 1.5;
-  }
+      /* Class */
+      .data-table:has(#attendance-history-range-body)
+      :is(th, td):nth-child(2) {
+        min-width: 100px !important;
+      }
 
-  /* Empty and loading states */
-  #attendance-history-range-body td[colspan] {
-    text-align: center;
-    white-space: normal;
-    padding: 20px 10px;
-  }
+      /* Status */
+      .data-table:has(#attendance-history-range-body)
+      :is(th, td):nth-child(3) {
+        min-width: 80px !important;
+      }
 
-  /* Attendance history date filters */
-  #history-start-date,
-  #history-end-date {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    font-size: 14px;
-  }
+      /* Punch Time */
+      .data-table:has(#attendance-history-range-body)
+      :is(th, td):nth-child(4) {
+        min-width: 100px !important;
+      }
 
-  /* Attendance history buttons */
-  #view-attendance-history-button,
-  #last-10-days-button {
-    flex: 1 1 100%;
-    width: 100%;
-    min-height: 42px;
-  }
-}
+      /* Marked By */
+      .data-table:has(#attendance-history-range-body)
+      :is(th, td):nth-child(5) {
+        min-width: 130px !important;
+      }
+
+      /* Original / Updated History */
+      .data-table:has(#attendance-history-range-body)
+      :is(th, td):nth-child(6) {
+        min-width: 220px !important;
+        white-space: normal !important;
+        line-height: 1.5 !important;
+      }
+
+      /* Empty and loading states */
+      #attendance-history-range-body td[colspan] {
+        text-align: center !important;
+        white-space: normal !important;
+      }
+    }
 </style>
 </head>
 <body>
