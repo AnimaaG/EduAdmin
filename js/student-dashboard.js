@@ -1,4 +1,3 @@
-
 import { auth, db } from "./firebase-config.js";
 
 import {
@@ -22,21 +21,10 @@ const dashboard = $(".dashboard-main");
 if (!dashboard) {
   console.error("Student dashboard container was not found.");
 } else {
-  const cards = [
-    $("#student-card-classes"),
-    $("#student-card-upcoming"),
-    $("#student-card-materials"),
-    $("#student-card-attendance")
-  ];
-
-  const cardDescriptions = cards.map(card =>
-    card?.parentElement?.querySelector(".stat-description")
-  );
 
   const overviewDescription = $("#student-overview-description");
   const dashboardMessage = $("#student-dashboard-message");
 
-  // Announcement elements
   const announcementList = $("#student-announcements-list");
   const announcementCount = $("#student-announcement-count");
   const announcementSubtitle = $("#student-announcements-subtitle");
@@ -45,13 +33,20 @@ if (!dashboard) {
   let currentUser = null;
   let currentProfile = null;
   let announcementUnsubscribers = [];
-  function setCard(index, value, description) {
-    if (cards[index]) {
-      cards[index].textContent = String(value);
-    }
 
-    if (cardDescriptions[index]) {
-      cardDescriptions[index].textContent = description;
+  function setCard(id, value, description) {
+    const card = document.getElementById(id);
+
+    if (!card) return;
+
+    card.textContent = String(value);
+
+    const detail = card.parentElement?.querySelector(
+      ".stat-description"
+    );
+
+    if (detail) {
+      detail.textContent = description;
     }
   }
 
@@ -73,14 +68,6 @@ if (!dashboard) {
 
     announcementMessage.textContent = message;
     announcementMessage.hidden = !message;
-  }
-
-  function localDateString(date = new Date()) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
   }
 
   function studentName(profile, user) {
@@ -116,32 +103,37 @@ if (!dashboard) {
     return element;
   }
 
-function announcementDate(item) {
-  const value =
-    item.createdAt ||
-    item.timestamp ||
-    item.updatedAt ||
-    item.announcementDate ||
-    item.date;
+  // ANNOUNCEMENTS
 
-  if (value && typeof value.toDate === "function") {
-    return value.toDate();
-  }
+  function announcementDate(item) {
+    const value =
+      item.createdAt ||
+      item.timestamp ||
+      item.updatedAt ||
+      item.announcementDate ||
+      item.date;
 
-  if (value instanceof Date) {
-    return value;
-  }
-
-  if (typeof value === "string" || typeof value === "number") {
-    const date = new Date(value);
-
-    if (!Number.isNaN(date.getTime())) {
-      return date;
+    if (value && typeof value.toDate === "function") {
+      return value.toDate();
     }
-  }
 
-  return null;
-}
+    if (value instanceof Date) {
+      return value;
+    }
+
+    if (
+      typeof value === "string" ||
+      typeof value === "number"
+    ) {
+      const date = new Date(value);
+
+      if (!Number.isNaN(date.getTime())) {
+        return date;
+      }
+    }
+
+    return null;
+  }
 
   function formatAnnouncementDate(item) {
     const date = announcementDate(item);
@@ -176,52 +168,64 @@ function announcementDate(item) {
   }
 
   function announcementTarget(item) {
-  if (item.targetType === "class") {
-    const clsLabel = item.className ? `Class: ${item.className}` : "Class announcement";
-    return item.subject ? `${clsLabel} · ${item.subject}` : clsLabel;
-  }
+    if (item.targetType === "class") {
+      const clsLabel = item.className
+        ? `Class: ${item.className}`
+        : "Class announcement";
 
-  return "Academy-wide announcement";
-}
-
-function announcementRaisedBy(item) {
-  return (
-    item.teacherName ||
-    item.postedByName ||
-    item.createdByName ||
-    (item.teacherId ? "Teacher" : "Academy Admin")
-  );
-}
-
-function formatAnnouncementForDate(item) {
-  const raw = item.announcementDate || item.date;
-  if (!raw) return formatAnnouncementDate(item);
-
-  if (typeof raw === "string") {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
-    if (match) {
-      const date = new Date(
-        Number(match[1]),
-        Number(match[2]) - 1,
-        Number(match[3])
-      );
-      return new Intl.DateTimeFormat("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      }).format(date);
+      return item.subject
+        ? `${clsLabel} · ${item.subject}`
+        : clsLabel;
     }
+
+    return "Academy-wide announcement";
   }
 
-  const parsed = announcementDate(item);
-  if (!parsed) return String(raw);
+  function announcementRaisedBy(item) {
+    return (
+      item.teacherName ||
+      item.postedByName ||
+      item.createdByName ||
+      (item.teacherId ? "Teacher" : "Academy Admin")
+    );
+  }
 
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric"
-  }).format(parsed);
-}
+  function formatAnnouncementForDate(item) {
+    const raw = item.announcementDate || item.date;
+
+    if (!raw) {
+      return formatAnnouncementDate(item);
+    }
+
+    if (typeof raw === "string") {
+      const match =
+        /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+
+      if (match) {
+        const date = new Date(
+          Number(match[1]),
+          Number(match[2]) - 1,
+          Number(match[3])
+        );
+
+        return new Intl.DateTimeFormat("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      }
+    }
+
+    const parsed = announcementDate(item);
+
+    if (!parsed) return String(raw);
+
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }).format(parsed);
+  }
 
   function renderAnnouncementEmpty(title, description) {
     if (!announcementList) return;
@@ -248,272 +252,189 @@ function formatAnnouncementForDate(item) {
     announcementList.appendChild(empty);
   }
 
-function renderAnnouncements(announcements) {
-  if (!announcementList) return;
+  function renderAnnouncements(announcements) {
+    if (!announcementList) return;
 
-  const sorted = [...announcements]
-    .sort((a, b) => {
-      const dateA = announcementDate(a)?.getTime() || 0;
-      const dateB = announcementDate(b)?.getTime() || 0;
+    const sorted = [...announcements]
+      .sort((a, b) => {
+        const dateA =
+          announcementDate(a)?.getTime() || 0;
 
-      return dateB - dateA;
-    })
-    .slice(0, 5); // Show only the latest 5
+        const dateB =
+          announcementDate(b)?.getTime() || 0;
 
-  if (announcementCount) {
-    announcementCount.textContent = String(sorted.length);
-    announcementCount.setAttribute(
-      "aria-label",
-      `${sorted.length} latest announcements`
-    );
-  }
+        return dateB - dateA;
+      })
+      .slice(0, 5);
 
-  if (announcementSubtitle) {
-    announcementSubtitle.textContent = sorted.length
-      ? `Showing the latest ${sorted.length} announcement${sorted.length === 1 ? "" : "s"}.`
-      : "There are no announcements right now.";
-  }
+    if (announcementCount) {
+      announcementCount.textContent = String(sorted.length);
 
-  announcementList.setAttribute("aria-busy", "false");
-  announcementList.replaceChildren();
+      announcementCount.setAttribute(
+        "aria-label",
+        `${sorted.length} latest announcements`
+      );
+    }
 
-  if (!sorted.length) {
-    renderAnnouncementEmpty(
-      "No announcements",
-      "New academy announcements will appear here."
-    );
-    return;
-  }
-
-  sorted.forEach(item => {
-    const row = makeElement(
-      "article",
-      "student-notification-item"
-    );
-
-    const icon = makeElement(
-      "div",
-      "student-notification-symbol",
-      "i"
-    );
-
-    icon.setAttribute("aria-hidden", "true");
-
-    const copy = makeElement(
-      "div",
-      "student-notification-copy"
-    );
-
-    const title = makeElement(
-      "strong",
-      "",
-      announcementTitle(item)
-    );
-
-    const body = makeElement(
-      "p",
-      "",
-      announcementBody(item)
-    );
-
-    const meta = makeElement(
-      "div",
-      "student-notification-meta"
-    );
-
-    const target = makeElement(
-      "span",
-      "student-notification-category",
-      announcementTarget(item)
-    );
-
-    const raisedBy = makeElement(
-      "span",
-      "",
-      `Raised by: ${announcementRaisedBy(item)}`
-    );
-
-    const forDate = makeElement(
-      "span",
-      "",
-      `For date: ${formatAnnouncementForDate(item)}`
-    );
-    const date = makeElement(
-      "span",
-      "",
-      `Announcment published at: ${formatAnnouncementDate(item)}`
-    );
-
-    meta.append(target, forDate, raisedBy,date);
-
-    copy.append(title, body, meta);
-
-    row.append(icon, copy);
-    announcementList.appendChild(row);
-  });
-}
-
-async function loadStudentAnnouncements(academyId) {
-  if (!currentUser || !academyId || !announcementList) {
-    showAnnouncementMessage(
-      "Student or academy information is missing."
-    );
-    return;
-  }
-
-  // Stop previous live listeners.
-  announcementUnsubscribers.forEach(unsubscribe => unsubscribe());
-  announcementUnsubscribers = [];
-
-  announcementList.setAttribute("aria-busy", "true");
-
-  renderAnnouncementEmpty(
-    "Loading announcements…",
-    "Please wait while announcements are loaded."
-  );
-
-  const notificationsRef = collection(db, "notifications");
-  const announcementsMap = new Map();
-
-  function refreshAnnouncements() {
-    const announcements = [...announcementsMap.values()];
-    renderAnnouncements(announcements);
-    showAnnouncementMessage("");
-  }
-
-  function handleListenerError(error) {
-    console.error("Announcement listener error:", error);
-
-    showAnnouncementMessage(
-      error.code === "permission-denied"
-        ? "Access denied. Check your Firestore announcement rules."
-        : "Could not update announcements. Please try again."
-    );
+    if (announcementSubtitle) {
+      announcementSubtitle.textContent = sorted.length
+        ? `Showing the latest ${sorted.length} announcement${sorted.length === 1 ? "" : "s"}.`
+        : "There are no announcements right now.";
+    }
 
     announcementList.setAttribute("aria-busy", "false");
+    announcementList.replaceChildren();
+
+    if (!sorted.length) {
+      renderAnnouncementEmpty(
+        "No announcements",
+        "New academy announcements will appear here."
+      );
+
+      return;
+    }
+
+    sorted.forEach(item => {
+      const row = makeElement(
+        "article",
+        "student-notification-item"
+      );
+
+      const icon = makeElement(
+        "div",
+        "student-notification-symbol",
+        "i"
+      );
+
+      icon.setAttribute("aria-hidden", "true");
+
+      const copy = makeElement(
+        "div",
+        "student-notification-copy"
+      );
+
+      const title = makeElement(
+        "strong",
+        "",
+        announcementTitle(item)
+      );
+
+      const body = makeElement(
+        "p",
+        "",
+        announcementBody(item)
+      );
+
+      const meta = makeElement(
+        "div",
+        "student-notification-meta"
+      );
+
+      const target = makeElement(
+        "span",
+        "student-notification-category",
+        announcementTarget(item)
+      );
+
+      const raisedBy = makeElement(
+        "span",
+        "",
+        `Raised by: ${announcementRaisedBy(item)}`
+      );
+
+      const forDate = makeElement(
+        "span",
+        "",
+        `For date: ${formatAnnouncementForDate(item)}`
+      );
+
+      const date = makeElement(
+        "span",
+        "",
+        `Announcement published at: ${formatAnnouncementDate(item)}`
+      );
+
+      meta.append(target, forDate, raisedBy, date);
+
+      copy.append(title, body, meta);
+
+      row.append(icon, copy);
+
+      announcementList.appendChild(row);
+    });
   }
 
-  try {
-    // 1. Academy-wide announcements.
-    const academyQuery = query(
-      notificationsRef,
-      where("academyId", "==", academyId),
-      where("recipientRole", "==", "student"),
-      where("type", "==", "announcement"),
-      where("targetType", "==", "academy")
+  async function loadStudentAnnouncements(academyId) {
+    if (!currentUser || !academyId || !announcementList) {
+      showAnnouncementMessage(
+        "Student or academy information is missing."
+      );
+
+      return;
+    }
+
+    announcementUnsubscribers.forEach(
+      unsubscribe => unsubscribe()
     );
 
-    const academyUnsubscribe = onSnapshot(
-      academyQuery,
-      snapshot => {
-        snapshot.docChanges().forEach(change => {
-          if (change.type === "removed") {
-            announcementsMap.delete(change.doc.id);
-          } else {
-            announcementsMap.set(change.doc.id, {
-              id: change.doc.id,
-              ...change.doc.data()
-            });
-          }
-        });
+    announcementUnsubscribers = [];
 
-        refreshAnnouncements();
-        announcementList.setAttribute("aria-busy", "false");
-      },
-      handleListenerError
+    announcementList.setAttribute("aria-busy", "true");
+
+    renderAnnouncementEmpty(
+      "Loading announcements…",
+      "Please wait while announcements are loaded."
     );
 
-    announcementUnsubscribers.push(academyUnsubscribe);
-
-    // 2. Individual announcements for this student.
-    const directQuery = query(
-      notificationsRef,
-      where("academyId", "==", academyId),
-      where("studentId", "==", currentUser.uid)
+    const notificationsRef = collection(
+      db,
+      "notifications"
     );
 
-    const directUnsubscribe = onSnapshot(
-      directQuery,
-      snapshot => {
-        snapshot.docChanges().forEach(change => {
-          if (change.type === "removed") {
-            announcementsMap.delete(change.doc.id);
-            return;
-          }
+    const announcementsMap = new Map();
 
-          const data = change.doc.data();
+    function refreshAnnouncements() {
+      const announcements = [
+        ...announcementsMap.values()
+      ];
 
-          if (data.type === "announcement") {
-            announcementsMap.set(change.doc.id, {
-              id: change.doc.id,
-              ...data
-            });
-          }
-        });
+      renderAnnouncements(announcements);
+      showAnnouncementMessage("");
+    }
 
-        refreshAnnouncements();
-        announcementList.setAttribute("aria-busy", "false");
-      },
-      handleListenerError
-    );
+    function handleListenerError(error) {
+      console.error(
+        "Announcement listener error:",
+        error
+      );
 
-    announcementUnsubscribers.push(directUnsubscribe);
+      showAnnouncementMessage(
+        error.code === "permission-denied"
+          ? "Access denied. Check your Firestore announcement rules."
+          : "Could not update announcements. Please try again."
+      );
 
-    // 3. Find classes in this academy where this student is enrolled.
-    const classesQuery = query(
-    collection(db, "classes"),
-    where("academyId", "==", academyId)
-  );
+      announcementList.setAttribute(
+        "aria-busy",
+        "false"
+      );
+    }
 
-  const classesSnapshot = await getDocs(classesQuery);
+    try {
 
-  const studentClassIds = [
-  currentProfile?.classId,
-  currentProfile?.assignedClassId,
-  ...(Array.isArray(currentProfile?.classIds) ? currentProfile.classIds : []),
-  ...(Array.isArray(currentProfile?.assignedClassIds) ? currentProfile.assignedClassIds : [])
-].filter(Boolean).map(String);
+      // Academy-wide announcements
 
-const studentClassName = String(
-  currentProfile?.className || currentProfile?.class || ""
-).trim().toLowerCase();
-
-const enrolledClasses = classesSnapshot.docs
-  .map(classDoc => ({
-    id: classDoc.id,
-    ...classDoc.data()
-  }))
-  .filter(classData => {
-    const status = String(classData.status || "").toLowerCase();
-    if (status && !["active", "scheduled"].includes(status)) return false;
-
-    const classStudents = Array.isArray(classData.studentIds)
-      ? classData.studentIds.map(String)
-      : [];
-    const className = String(
-      classData.className || classData.name || ""
-    ).trim().toLowerCase();
-
-    return (
-      classStudents.includes(String(currentUser.uid)) ||
-      studentClassIds.includes(String(classData.id)) ||
-      (Boolean(studentClassName) && Boolean(className) && studentClassName === className)
-    );
-  });
-
-    // 4. Listen to each enrolled class's announcements.
-    enrolledClasses.forEach(classData => {
-      const classAnnouncementQuery = query(
+      const academyQuery = query(
         notificationsRef,
         where("academyId", "==", academyId),
         where("recipientRole", "==", "student"),
         where("type", "==", "announcement"),
-        where("targetType", "==", "class"),
-        where("classId", "==", classData.id)
+        where("targetType", "==", "academy")
       );
 
-      const unsubscribe = onSnapshot(
-        classAnnouncementQuery,
+      const academyUnsubscribe = onSnapshot(
+        academyQuery,
+
         snapshot => {
           snapshot.docChanges().forEach(change => {
             if (change.type === "removed") {
@@ -527,38 +448,342 @@ const enrolledClasses = classesSnapshot.docs
           });
 
           refreshAnnouncements();
-          announcementList.setAttribute("aria-busy", "false");
+
+          announcementList.setAttribute(
+            "aria-busy",
+            "false"
+          );
         },
+
         handleListenerError
       );
 
-      announcementUnsubscribers.push(unsubscribe);
-    });
+      announcementUnsubscribers.push(
+        academyUnsubscribe
+      );
 
-    // Render an empty state if there are no announcements.
-    refreshAnnouncements();
-    announcementList.setAttribute("aria-busy", "false");
+      // Individual student announcements
 
-  } catch (error) {
-    console.error("Could not load student announcements:", error);
+      const directQuery = query(
+        notificationsRef,
+        where("academyId", "==", academyId),
+        where("studentId", "==", currentUser.uid)
+      );
 
-    announcementList.setAttribute("aria-busy", "false");
+      const directUnsubscribe = onSnapshot(
+        directQuery,
 
-    renderAnnouncementEmpty(
-      "Announcements unavailable",
-      "Please try again later."
-    );
+        snapshot => {
+          snapshot.docChanges().forEach(change => {
+            if (change.type === "removed") {
+              announcementsMap.delete(change.doc.id);
+              return;
+            }
 
-    showAnnouncementMessage(
-      error.code === "permission-denied"
-        ? "Firestore denied access. Check your student announcement rules."
-        : "Could not load announcements."
-    );
+            const data = change.doc.data();
+
+            if (data.type === "announcement") {
+              announcementsMap.set(change.doc.id, {
+                id: change.doc.id,
+                ...data
+              });
+            }
+          });
+
+          refreshAnnouncements();
+
+          announcementList.setAttribute(
+            "aria-busy",
+            "false"
+          );
+        },
+
+        handleListenerError
+      );
+
+      announcementUnsubscribers.push(
+        directUnsubscribe
+      );
+
+      // Find enrolled classes
+
+      const classesQuery = query(
+        collection(db, "classes"),
+        where("academyId", "==", academyId)
+      );
+
+      const classesSnapshot = await getDocs(
+        classesQuery
+      );
+
+      const studentClassIds = [
+        currentProfile?.classId,
+        currentProfile?.assignedClassId,
+
+        ...(Array.isArray(currentProfile?.classIds)
+          ? currentProfile.classIds
+          : []),
+
+        ...(Array.isArray(currentProfile?.assignedClassIds)
+          ? currentProfile.assignedClassIds
+          : [])
+      ]
+        .filter(Boolean)
+        .map(String);
+
+      const studentClassName = String(
+        currentProfile?.className ||
+        currentProfile?.class ||
+        ""
+      ).trim().toLowerCase();
+
+      const enrolledClasses = classesSnapshot.docs
+
+        .map(classDoc => ({
+          id: classDoc.id,
+          ...classDoc.data()
+        }))
+
+        .filter(classData => {
+          const status = String(
+            classData.status || ""
+          ).toLowerCase();
+
+          if (
+            status &&
+            !["active", "scheduled"].includes(status)
+          ) {
+            return false;
+          }
+
+          const classStudents =
+            Array.isArray(classData.studentIds)
+              ? classData.studentIds.map(String)
+              : [];
+
+          const className = String(
+            classData.className ||
+            classData.name ||
+            ""
+          ).trim().toLowerCase();
+
+          return (
+            classStudents.includes(
+              String(currentUser.uid)
+            ) ||
+
+            studentClassIds.includes(
+              String(classData.id)
+            ) ||
+
+            (
+              Boolean(studentClassName) &&
+              Boolean(className) &&
+              studentClassName === className
+            )
+          );
+        });
+
+      // Class-specific announcements
+
+      enrolledClasses.forEach(classData => {
+        const classAnnouncementQuery = query(
+          notificationsRef,
+          where("academyId", "==", academyId),
+          where("recipientRole", "==", "student"),
+          where("type", "==", "announcement"),
+          where("targetType", "==", "class"),
+          where("classId", "==", classData.id)
+        );
+
+        const unsubscribe = onSnapshot(
+          classAnnouncementQuery,
+
+          snapshot => {
+            snapshot.docChanges().forEach(change => {
+              if (change.type === "removed") {
+                announcementsMap.delete(change.doc.id);
+              } else {
+                announcementsMap.set(change.doc.id, {
+                  id: change.doc.id,
+                  ...change.doc.data()
+                });
+              }
+            });
+
+            refreshAnnouncements();
+
+            announcementList.setAttribute(
+              "aria-busy",
+              "false"
+            );
+          },
+
+          handleListenerError
+        );
+
+        announcementUnsubscribers.push(unsubscribe);
+      });
+
+      refreshAnnouncements();
+
+      announcementList.setAttribute(
+        "aria-busy",
+        "false"
+      );
+
+    } catch (error) {
+      console.error(
+        "Could not load student announcements:",
+        error
+      );
+
+      announcementList.setAttribute(
+        "aria-busy",
+        "false"
+      );
+
+      renderAnnouncementEmpty(
+        "Announcements unavailable",
+        "Please try again later."
+      );
+
+      showAnnouncementMessage(
+        error.code === "permission-denied"
+          ? "Firestore denied access. Check your student announcement rules."
+          : "Could not load announcements."
+      );
+    }
   }
-}
+
+  // ATTENDANCE OVERVIEW
+
+  async function loadAttendanceOverview(
+    academyId,
+    studentId
+  ) {
+
+    setCard(
+      "student-card-attendance",
+      "—",
+      "Loading attendance…"
+    );
+
+    setCard(
+      "student-card-attended",
+      "—",
+      "Loading attended classes…"
+    );
+
+    setCard(
+      "student-card-missed",
+      "—",
+      "Loading missed classes…"
+    );
+
+    try {
+      const attendanceSnapshot = await getDocs(
+        query(
+          collection(db, "attendance"),
+          where("academyId", "==", academyId),
+          where("studentId", "==", studentId)
+        )
+      );
+
+      const attendance = attendanceSnapshot.docs.map(
+        item => item.data()
+      );
+
+      const marked = attendance.filter(item =>
+        [
+          "present",
+          "absent",
+          "late",
+          "excused"
+        ].includes(
+          String(item.status || "").toLowerCase()
+        )
+      );
+
+      const attended = marked.filter(item =>
+        ["present", "late"].includes(
+          String(item.status || "").toLowerCase()
+        )
+      ).length;
+
+      const missed = marked.filter(item =>
+        String(item.status || "").toLowerCase()
+          === "absent"
+      ).length;
+
+      const percentage = marked.length
+        ? Math.round(
+            (attended / marked.length) * 100
+          )
+        : null;
+
+      setCard(
+        "student-card-attendance",
+
+        percentage === null
+          ? "—"
+          : `${percentage}%`,
+
+        marked.length
+          ? `${attended} out of ${marked.length} marked sessions`
+          : "No attendance records yet"
+      );
+
+      setCard(
+        "student-card-attended",
+        attended,
+        "Total present and late sessions"
+      );
+
+      setCard(
+        "student-card-missed",
+        missed,
+        "Total absent sessions"
+      );
+
+    } catch (error) {
+      console.error(
+        "Student attendance overview could not be loaded:",
+        error
+      );
+
+      const message =
+        error.code === "permission-denied"
+          ? "Attendance access unavailable"
+          : "Attendance could not be loaded";
+
+      setCard(
+        "student-card-attendance",
+        "—",
+        message
+      );
+
+      setCard(
+        "student-card-attended",
+        "—",
+        message
+      );
+
+      setCard(
+        "student-card-missed",
+        "—",
+        message
+      );
+    }
+  }
+
+  // STUDENT DASHBOARD
 
   async function loadStudentDashboard(user) {
-    showDashboardMessage("Loading your student account…");
+
+    showDashboardMessage(
+      "Loading your student account…"
+    );
 
     try {
       const profileSnapshot = await getDoc(
@@ -566,7 +791,9 @@ const enrolledClasses = classesSnapshot.docs
       );
 
       if (!profileSnapshot.exists()) {
-        throw new Error("Your student profile was not found.");
+        throw new Error(
+          "Your student profile was not found."
+        );
       }
 
       const profile = profileSnapshot.data();
@@ -585,148 +812,26 @@ const enrolledClasses = classesSnapshot.docs
       currentProfile = profile;
 
       const academyId = profile.academyId;
+
       const name = studentName(profile, user);
 
       updateHeaderName(name);
 
       if (overviewDescription) {
         overviewDescription.textContent =
-          `Welcome, ${name}. Here is your current learning overview.`;
+          `Welcome, ${name}. Track your attendance and access your learning resources.`;
       }
 
-      // Load announcements
-      await loadStudentAnnouncements(academyId);
+      // Load announcements and attendance independently
 
-      // Load active academy classes
-      const classesSnapshot = await getDocs(
-        query(
-          collection(db, "classes"),
-          where("academyId", "==", academyId)
+      await Promise.all([
+        loadStudentAnnouncements(academyId),
+
+        loadAttendanceOverview(
+          academyId,
+          user.uid
         )
-      );
-
-      const classes = classesSnapshot.docs
-        .map(snapshot => ({
-          id: snapshot.id,
-          ...snapshot.data()
-        }))
-        .filter(item => item.status === "active");
-
-      const today = localDateString();
-
-     const sessions = classes.flatMap(item => {
-  const fromSubjects = Array.isArray(item.subjects)
-    ? item.subjects.flatMap(subj =>
-        (Array.isArray(subj.sessions) ? subj.sessions : []).map(session => ({
-          classId: item.id,
-          className: item.className || item.name || "Class",
-          subject: subj.subjectName || item.subject || "",
-          date: session.date,
-          startTime: session.startTime || "",
-          endTime: session.endTime || "",
-          status: session.status || item.status
-        }))
-      )
-    : [];
-
-  const fromRoot = (Array.isArray(item.sessions) ? item.sessions : []).map(session => ({
-    classId: item.id,
-    className: item.className || item.name || "Class",
-    subject: session.subject || item.subject || "",
-    date: session.date,
-    startTime: session.startTime || "",
-    endTime: session.endTime || "",
-    status: session.status || item.status
-  }));
-
-  return [...fromSubjects, ...fromRoot].filter(
-    session => session.date && session.status !== "cancelled"
-  );
-});
-
-      const upcoming = sessions
-        .filter(session => session.date >= today)
-        .sort((a, b) =>
-          a.date.localeCompare(b.date) ||
-          a.startTime.localeCompare(b.startTime)
-        );
-
-      setCard(
-        0,
-        classes.length,
-        "Active classes in your academy"
-      );
-
-      setCard(
-        1,
-        upcoming.length,
-        "Upcoming scheduled sessions"
-      );
-
-      setCard(
-        2,
-        "—",
-        "Study material count is not connected yet"
-      );
-
-      setCard(
-        3,
-        "—",
-        "Loading attendance records…"
-      );
-
-      // Load attendance
-      try {
-        const attendanceSnapshot = await getDocs(
-          query(
-            collection(db, "attendance"),
-            where("academyId", "==", academyId),
-            where("studentId", "==", user.uid)
-          )
-        );
-
-        const attendance = attendanceSnapshot.docs.map(
-          item => item.data()
-        );
-
-        const marked = attendance.filter(item =>
-          ["present", "absent", "late", "excused"].includes(
-            String(item.status || "").toLowerCase()
-          )
-        );
-
-        const present = marked.filter(item =>
-          ["present", "late"].includes(
-            String(item.status || "").toLowerCase()
-          )
-        ).length;
-
-        const percentage = marked.length
-          ? Math.round((present / marked.length) * 100)
-          : null;
-
-        setCard(
-          3,
-          percentage === null ? "—" : `${percentage}%`,
-          marked.length
-            ? `${present} present/late out of ${marked.length} marked sessions`
-            : "No marked attendance records yet"
-        );
-
-      } catch (error) {
-        console.error(
-          "Student attendance overview could not be loaded:",
-          error
-        );
-
-        setCard(
-          3,
-          "—",
-          error.code === "permission-denied"
-            ? "Attendance access is not enabled in Firestore rules"
-            : "Attendance could not be loaded"
-        );
-      }
+      ]);
 
       showDashboardMessage(
         `Signed in as ${name}. Your academy account is connected.`,
@@ -742,15 +847,28 @@ const enrolledClasses = classesSnapshot.docs
       showDashboardMessage(
         error.code === "permission-denied"
           ? "Firestore denied access. Check the student profile and academy-scoped read rules."
-          : error.message || "Could not load your student dashboard.",
+          : error.message ||
+            "Could not load your student dashboard.",
+
         "error"
       );
     }
   }
 
   onAuthStateChanged(auth, user => {
+
+    announcementUnsubscribers.forEach(
+      unsubscribe => unsubscribe()
+    );
+
+    announcementUnsubscribers = [];
+
     if (!user) {
+      currentUser = null;
+      currentProfile = null;
+
       window.location.href = "../login.html";
+
       return;
     }
 

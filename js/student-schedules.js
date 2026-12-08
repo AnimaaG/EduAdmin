@@ -195,17 +195,36 @@ function updateSummary() {
   const today = localDateString();
   const now = Date.now();
 
-  const upcoming = allSessions.filter(session =>
-    !isCancelled(session) &&
-    sessionDateTime(session) >= now
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+
+  const tomorrow = localDateString(tomorrowDate);
+
+  // Exclude cancelled sessions
+  const activeSessions = allSessions.filter(
+    session => !isCancelled(session)
   );
 
-  const todaySessions = allSessions.filter(session =>
-    session.date === today && !isCancelled(session)
+  // Today's classes
+  const todaySessions = activeSessions.filter(
+    session => session.date === today
   );
 
-  upcomingCount.textContent = String(upcoming.length);
+  // Tomorrow's classes
+  const tomorrowSessions = activeSessions.filter(
+    session => session.date === tomorrow
+  );
+
   todayCount.textContent = String(todaySessions.length);
+
+  upcomingCount.textContent = String(tomorrowSessions.length);
+
+  // Find the next scheduled class
+  const upcoming = activeSessions
+    .filter(session => sessionDateTime(session) >= now)
+    .sort((a, b) =>
+      sessionDateTime(a) - sessionDateTime(b)
+    );
 
   if (!upcoming.length) {
     nextClassName.textContent = "—";
@@ -215,10 +234,20 @@ function updateSummary() {
 
   const next = upcoming[0];
 
-  nextClassName.textContent = next.className;
+  // Display subject instead of batch name
+  nextClassName.textContent =
+    next.subject || next.className || "Class";
+
+  // Simplify the displayed date
+  const nextDate =
+    next.date === today
+      ? "Today"
+      : next.date === tomorrow
+        ? "Tomorrow"
+        : formatDate(next.date);
+
   nextClassDetail.textContent = [
-    next.subject,
-    formatDate(next.date),
+    nextDate,
     formatTime(next.startTime)
   ].filter(Boolean).join(" · ");
 }

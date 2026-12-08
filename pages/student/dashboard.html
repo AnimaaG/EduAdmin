@@ -1,24 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
   <meta name="theme-color" content="#f5f7fb">
+
   <title>Student Dashboard | EduAdmin</title>
 
   <link rel="stylesheet" href="../../css/app.css">
 
   <style>
-    /* Student dashboard enhancements */
+
+    /* STUDENT DASHBOARD */
+
     .student-dashboard-content {
       display: grid;
       gap: 24px;
       padding-bottom: 32px;
+      min-width: 0;
     }
 
     .student-dashboard-content .dashboard-section {
       margin-bottom: 0;
     }
+
+    /* ANNOUNCEMENTS */
 
     .student-notifications {
       overflow: hidden;
@@ -217,12 +230,15 @@
       display: none;
     }
 
+    /* LEARNING OVERVIEW */
+
     .student-overview-section {
       padding: 24px;
       border: 1px solid #e1e7f0;
       border-radius: 18px;
       background: #fff;
       box-shadow: 0 8px 26px rgba(26, 42, 78, 0.045);
+      min-width: 0;
     }
 
     .student-overview-section .section-heading {
@@ -251,8 +267,14 @@
       padding: 20px;
       border: 1px solid #e4e9f3;
       border-radius: 15px;
-      background: linear-gradient(145deg, #fff 0%, #fafbff 100%);
-      transition: transform 160ms ease, box-shadow 160ms ease;
+      background: linear-gradient(
+        145deg,
+        #fff 0%,
+        #fafbff 100%
+      );
+      transition:
+        transform 160ms ease,
+        box-shadow 160ms ease;
     }
 
     .student-overview-section .stat-card:hover {
@@ -283,15 +305,62 @@
       color: #718096;
       font-size: 12px;
       line-height: 1.55;
+      overflow-wrap: anywhere;
     }
 
+    /* CARD LINKS */
+
+    .student-overview-section .stat-card-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 14px;
+      padding: 8px 12px;
+      border: 1px solid #d8def0;
+      border-radius: 9px;
+      background: #fff;
+      color: #4338ca;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      box-sizing: border-box;
+    }
+
+    .student-overview-section .stat-card-link:hover {
+      background: #eef0ff;
+    }
+
+    .student-overview-section .stat-card-link:focus-visible {
+      outline: 2px solid #5145cd;
+      outline-offset: 3px;
+    }
+
+    #student-card-attended {
+      color: #18794e;
+    }
+
+    #student-card-missed {
+      color: #b42318;
+    }
+
+    /* TABLET VIEW */
+
     @media (max-width: 1050px) {
+
       .student-overview-section .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+
     }
 
+    /* MOBILE VIEW */
+
     @media (max-width: 600px) {
+
+      .student-dashboard-content {
+        gap: 16px;
+      }
+
       .student-notifications-header,
       .student-overview-section {
         padding: 18px;
@@ -319,6 +388,7 @@
       }
 
       .student-overview-section .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
 
@@ -333,29 +403,76 @@
       .student-overview-section .stat-card h3 {
         font-size: 24px;
       }
+
+      .student-overview-section .stat-card-link {
+        width: 100%;
+        min-height: 40px;
+        text-align: center;
+        padding: 8px;
+      }
+
+    }
+
+    @media (max-width: 340px) {
+
+      .student-overview-section .stats-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
     }
 
     @media (prefers-reduced-motion: reduce) {
+
       .student-overview-section .stat-card {
         transition: none;
       }
+
     }
+
   </style>
 
-  <script src="../../js/main.js" defer></script>
-  <script src="../../js/navigation.js" defer></script>
-  <script src="../../js/student-sidebar.js" defer></script>
-  <script type="module" src="../../js/student-dashboard.js"></script>
-  <script type="module" src="../../js/account-menu.js"></script>
+  <script
+    src="../../js/main.js"
+    defer
+  ></script>
+
+  <script
+    src="../../js/navigation.js"
+    defer
+  ></script>
+
+  <script
+    src="../../js/student-sidebar.js"
+    defer
+  ></script>
+
+  <script
+    type="module"
+    src="../../js/student-dashboard.js"
+  ></script>
+
+  <script
+    type="module"
+    src="../../js/account-menu.js"
+  ></script>
+
 </head>
 
 <body>
+
   <div class="dashboard-layout">
+
     <div id="student-sidebar-mount"></div>
-    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div
+      class="sidebar-overlay"
+      id="sidebar-overlay"
+    ></div>
 
     <main class="dashboard-main">
+
       <header class="dashboard-topbar">
+
         <button
           type="button"
           class="sidebar-toggle"
@@ -366,94 +483,202 @@
         >☰</button>
 
         <div>
+
           <p class="eyebrow">STUDENT PORTAL</p>
+
           <h1>Dashboard</h1>
-          <p>Access your learning resources, classes, and academic information.</p>
+
+          <p>
+            Access your learning resources, classes,
+            and academic information.
+          </p>
+
         </div>
+
       </header>
 
       <div class="student-dashboard-content">
 
-        <!-- Notifications appear above the learning overview. -->
-<!-- Student Announcements -->
-<section
-  class="student-notifications"
-  id="student-announcements-panel"
-  aria-labelledby="student-announcements-heading"
->
-  <div class="student-notifications-header">
-    <div class="student-notifications-title">
-      <div class="student-notifications-icon" aria-hidden="true">📢</div>
-      <div>
-        <h2 id="student-announcements-heading">Announcements</h2>
-        <p id="student-announcements-subtitle">
-          Important announcements from your academy and teachers.
-        </p>
-      </div>
-    </div>
+        <!-- ANNOUNCEMENTS -->
 
-    <span
-      class="student-notification-count"
-      id="student-announcement-count"
-    >—</span>
-  </div>
+        <section
+          class="student-notifications"
+          id="student-announcements-panel"
+          aria-labelledby="student-announcements-heading"
+        >
 
-  <div
-    class="student-notifications-list"
-    id="student-announcements-list"
-    aria-live="polite"
-    aria-busy="true"
-  >
-    <div class="student-notification-empty">
-      <strong>Loading announcements…</strong>
-      <p>Please wait while we check for updates.</p>
-    </div>
-  </div>
+          <div class="student-notifications-header">
 
-  <p
-    class="student-notification-message"
-    id="student-announcements-message"
-    role="alert"
-    hidden
-  ></p>
-</section>
+            <div class="student-notifications-title">
 
-        <!-- Keep the learning overview and its four existing cards. -->
-        <section class="dashboard-section student-overview-section">
-          <div class="section-heading">
-            <div>
-              <h2>My Learning Overview</h2>
-              <p id="student-overview-description">
-                Keep track of your classes, schedule, learning resources, and attendance.
-              </p>
+              <div
+                class="student-notifications-icon"
+                aria-hidden="true"
+              >📢</div>
+
+              <div>
+
+                <h2 id="student-announcements-heading">
+                  Announcements
+                </h2>
+
+                <p id="student-announcements-subtitle">
+                  Important announcements from your
+                  academy and teachers.
+                </p>
+
+              </div>
+
             </div>
+
+            <span
+              class="student-notification-count"
+              id="student-announcement-count"
+            >—</span>
+
+          </div>
+
+          <div
+            class="student-notifications-list"
+            id="student-announcements-list"
+            aria-live="polite"
+            aria-busy="true"
+          >
+
+            <div class="student-notification-empty">
+
+              <strong>
+                Loading announcements…
+              </strong>
+
+              <p>
+                Please wait while we check for updates.
+              </p>
+
+            </div>
+
+          </div>
+
+          <p
+            class="student-notification-message"
+            id="student-announcements-message"
+            role="alert"
+            hidden
+          ></p>
+
+        </section>
+
+        <!-- LEARNING OVERVIEW -->
+
+        <section
+          class="dashboard-section student-overview-section"
+        >
+
+          <div class="section-heading">
+
+            <div>
+
+              <h2>My Learning Overview</h2>
+
+              <p id="student-overview-description">
+                Track your attendance and access
+                your learning resources.
+              </p>
+
+            </div>
+
           </div>
 
           <div class="stats-grid">
-            <article class="stat-card">
-              <p class="stat-label">My Classes</p>
-              <h3 id="student-card-classes">—</h3>
-              <p class="stat-description">Loading your active classes…</p>
-            </article>
+
+            <!-- ATTENDANCE PERCENTAGE -->
 
             <article class="stat-card">
-              <p class="stat-label">Upcoming Classes</p>
-              <h3 id="student-card-upcoming">—</h3>
-              <p class="stat-description">Loading your upcoming sessions…</p>
+
+              <p class="stat-label">
+                Attendance
+              </p>
+
+              <h3 id="student-card-attendance">
+                —
+              </h3>
+
+              <p class="stat-description">
+                Loading attendance…
+              </p>
+
+              <a
+                class="stat-card-link"
+                href="attendance.html"
+              >
+                View Attendance
+              </a>
+
             </article>
 
-            <article class="stat-card">
-              <p class="stat-label">Study Materials</p>
-              <h3 id="student-card-materials">—</h3>
-              <p class="stat-description">Learning resources</p>
-            </article>
+            <!-- STUDY MATERIALS -->
 
             <article class="stat-card">
-              <p class="stat-label">Attendance</p>
-              <h3 id="student-card-attendance">—</h3>
-              <p class="stat-description">Loading your attendance…</p>
+
+              <p class="stat-label">
+                Study Materials
+              </p>
+
+              <h3 id="student-card-materials">
+                View
+              </h3>
+
+              <p class="stat-description">
+                Access your learning resources
+              </p>
+
+              <a
+                class="stat-card-link"
+                href="materials.html"
+              >
+                Open Materials
+              </a>
+
             </article>
+
+            <!-- CLASSES ATTENDED -->
+
+            <article class="stat-card">
+
+              <p class="stat-label">
+                Classes Attended
+              </p>
+
+              <h3 id="student-card-attended">
+                —
+              </h3>
+
+              <p class="stat-description">
+                Loading attended classes…
+              </p>
+
+            </article>
+
+            <!-- CLASSES MISSED -->
+
+            <article class="stat-card">
+
+              <p class="stat-label">
+                Classes Missed
+              </p>
+
+              <h3 id="student-card-missed">
+                —
+              </h3>
+
+              <p class="stat-description">
+                Loading missed classes…
+              </p>
+
+            </article>
+
           </div>
+
         </section>
 
         <p
@@ -464,7 +689,11 @@
         ></p>
 
       </div>
+
     </main>
+
   </div>
+
 </body>
+
 </html>
