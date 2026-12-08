@@ -332,6 +332,26 @@ document.addEventListener("DOMContentLoaded", () => {
       window.currentTeacher = currentTeacher;
 
       renderTeacherProfile(profile, user);
+      // Load assigned academy name
+const academyNameElement = document.getElementById(
+  "teacher-academy-name"
+);
+
+try {
+  const academySnapshot = await getDoc(
+    doc(db, "academies", profile.academyId)
+  );
+
+  setText(
+    academyNameElement,
+    academySnapshot.exists()
+      ? academySnapshot.data().name || "Academy"
+      : "Academy not found"
+  );
+} catch (error) {
+  console.error("Academy name could not be loaded:", error);
+  setText(academyNameElement, "Academy unavailable");
+}
       listenToAssignedClasses();
       listenToTodayAttendance();
       hideMessage();

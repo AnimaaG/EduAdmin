@@ -489,6 +489,31 @@
         grid-template-columns: 1fr;
     }
 }
+.teacher-name-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+
+#teacher-academy-name {
+    color: #6258dc;
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+#teacher-academy-name:not(:empty)::before {
+    content: "|";
+    margin-right: 12px;
+    color: #a0a8ba;
+}
+
+@media (max-width: 600px) {
+    #teacher-academy-name {
+        font-size: 14px;
+    }
+}
 </style>
 </head>
 
@@ -564,7 +589,10 @@
 
         <div class="teacher-profile-heading">
             <span class="welcome-label">TEACHER PROFILE</span>
-            <h2 id="teacher-name">Loading teacher details...</h2>
+            <div class="teacher-name-row">
+                <h2 id="teacher-name">Loading teacher details...</h2>
+                <span id="teacher-academy-name"></span>
+            </div>
             <p id="teacher-profile-subtitle">Your personal teaching information</p>
         </div>
 
@@ -618,7 +646,7 @@
 
             <article class="dashboard-stat-card">
               <div class="stat-heading">
-                <span>Today's sessions</span>
+                <span>Today's Lectures</span>
                 <span class="stat-icon blue">T</span>
               </div>
 
@@ -632,7 +660,7 @@
 
             <article class="dashboard-stat-card">
               <div class="stat-heading">
-                <span>Upcoming sessions</span>
+                <span>Upcoming Lectures</span>
                 <span class="stat-icon green">U</span>
               </div>
 

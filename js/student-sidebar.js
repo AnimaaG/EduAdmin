@@ -48,6 +48,11 @@
             <span>Schedules</span>
           </a>
 
+          <a href="syllabus.html" data-nav-path="syllabus.html">
+          <span class="nav-icon" aria-hidden="true">▣</span>
+          <span>My Syllabus</span>
+        </a>
+
           <a href="online-classes.html"
              data-nav-path="online-classes.html">
             <span class="nav-icon" aria-hidden="true">🎥</span>
