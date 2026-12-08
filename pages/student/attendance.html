@@ -12,6 +12,84 @@
   <script src="../../js/student-sidebar.js" defer></script>
   <script type="module" src="../../js/account-menu.js"></script>
   <script type="module" src="../../js/student-attendance.js"></script>
+  <style>
+@media screen and (max-width: 768px) {
+
+  /* Prevent page overflow */
+  .dashboard-main,
+  .dashboard-section {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Attendance History table container */
+  .table-container:has(#attendance-history-range-body) {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+  }
+
+  /* Attendance History table */
+  .data-table:has(#attendance-history-range-body) {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  /* Table headings */
+  .data-table:has(#attendance-history-range-body) th {
+    padding: 10px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  /* Table cells */
+  #attendance-history-range-body td {
+    padding: 10px 8px;
+    font-size: 12px;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  /* Original / Updated History column */
+  #attendance-history-range-body td:nth-child(6) {
+    min-width: 180px;
+    max-width: 250px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  /* Empty and loading states */
+  #attendance-history-range-body td[colspan] {
+    text-align: center;
+    white-space: normal;
+    padding: 20px 10px;
+  }
+
+  /* Attendance history date filters */
+  #history-start-date,
+  #history-end-date {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+
+  /* Attendance history buttons */
+  #view-attendance-history-button,
+  #last-10-days-button {
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 42px;
+  }
+}
+</style>
 </head>
 <body>
   <div class="dashboard-layout">
