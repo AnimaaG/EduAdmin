@@ -28,18 +28,19 @@ import { onAuthStateChanged } from
   const liveGridEl = $("student-live-now-grid");
   const scheduleGridEl = $("student-today-schedule-grid");
 
+  const providerNames = {
+    jitsi: "Jitsi Meet",
+    zoom: "Zoom Meeting",
+    meet: "Google Meet",
+    youtube: "YouTube Live"
+  };
+
   function getTodayLocalStr() {
     const now = new Date();
 
     const y = now.getFullYear();
-
-    const m = String(
-      now.getMonth() + 1
-    ).padStart(2, "0");
-
-    const d = String(
-      now.getDate()
-    ).padStart(2, "0");
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
 
     return `${y}-${m}-${d}`;
   }
@@ -69,30 +70,51 @@ import { onAuthStateChanged } from
       className || ""
     ).trim().toLowerCase();
 
-    if (
-      sClassId &&
-      classId &&
-      sClassId === classId
-    ) return true;
+    if (sClassId && classId && sClassId === classId) {
+      return true;
+    }
 
-    if (
-      classId &&
-      sClassIds.includes(classId)
-    ) return true;
+    if (classId && sClassIds.includes(classId)) {
+      return true;
+    }
 
     if (
       sClassName &&
       targetClassName &&
       sClassName === targetClassName
-    ) return true;
+    ) {
+      return true;
+    }
 
     return false;
   }
 
   function launchSessionModal(session) {
-    if (!session || session.status !== "live") {
+    const latestSession =
+      liveSessionsMap.get(session?.id);
+
+    if (
+      !latestSession ||
+      latestSession.status !== "live"
+    ) {
       showMessage(
         "This class is no longer live.",
+        "error"
+      );
+
+      return;
+    }
+
+    if (
+      !studentProfile ||
+      latestSession.academyId !== studentProfile.academyId ||
+      !matchesStudentClass(
+        latestSession.classId,
+        latestSession.className
+      )
+    ) {
+      showMessage(
+        "You are not enrolled in this classroom.",
         "error"
       );
 
@@ -111,19 +133,47 @@ import { onAuthStateChanged } from
     }
 
     try {
-      window.openStudentLiveClassModal(session);
+      window.openStudentLiveClassModal(latestSession);
 
     } catch (error) {
-      console.error(
-        "Unable to open classroom:",
-        error
-      );
+      console.error("Unable to open classroom:", error);
 
       showMessage(
         "Unable to open classroom. Refresh and try again.",
         "error"
       );
     }
+  }
+
+  function createModeTag(session) {
+    const modeTag = document.createElement("span");
+
+    modeTag.className = "mode-tag";
+
+    const provider =
+      providerNames[session.mode] || "Online Classroom";
+
+    modeTag.textContent =
+      session.mode === "youtube"
+        ? `${provider} • Embedded Broadcast`
+        : `${provider} • External Meeting`;
+
+    return modeTag;
+  }
+
+  function createJoinButton(session, label) {
+    const joinBtn = document.createElement("button");
+
+    joinBtn.type = "button";
+    joinBtn.className = "btn btn-primary";
+    joinBtn.style.marginTop = "auto";
+    joinBtn.textContent = label;
+
+    joinBtn.addEventListener("click", () => {
+      launchSessionModal(session);
+    });
+
+    return joinBtn;
   }
 
   function renderLiveNow() {
@@ -133,28 +183,27 @@ import { onAuthStateChanged } from
 
     const activeList = Array.from(
       liveSessionsMap.values()
-    ).filter(
-      (s) => s.status === "live"
-    );
+    ).filter(s => s.status === "live");
 
     if (!activeList.length) {
       const empty = document.createElement("p");
 
       empty.textContent =
-        "No live classes are running right now. When your teacher starts a session, it will appear here automatically.";
+        "No live classes are running right now. " +
+        "When your teacher starts a session, " +
+        "it will appear here automatically.";
 
       liveGridEl.appendChild(empty);
 
       return;
     }
 
-    activeList.forEach((session) => {
+    activeList.forEach(session => {
       const card = document.createElement("article");
 
       card.className = "student-session-card is-live";
 
       const topRow = document.createElement("div");
-
       topRow.className = "session-top-row";
 
       const title = document.createElement("h3");
@@ -176,7 +225,8 @@ import { onAuthStateChanged } from
       meta.style.fontSize = "0.9rem";
 
       meta.textContent =
-        `Class: ${session.className || "—"} • Teacher: ${session.teacherName || "Teacher"}`;
+        `Class: ${session.className || "—"} • ` +
+        `Teacher: ${session.teacherName || "Teacher"}`;
 
       const timeInfo = document.createElement("p");
 
@@ -185,34 +235,15 @@ import { onAuthStateChanged } from
       timeInfo.style.fontSize = "0.85rem";
 
       timeInfo.textContent =
-        `Time: ${session.startTime || "—"} – ${session.endTime || "—"}`;
-
-      const modeTag = document.createElement("span");
-
-      modeTag.className = "mode-tag";
-
-      modeTag.textContent =
-        session.mode === "youtube"
-          ? "YouTube Live Broadcast"
-          : "Interactive Live Classroom";
-
-      const joinBtn = document.createElement("button");
-
-      joinBtn.type = "button";
-      joinBtn.className = "btn btn-primary";
-      joinBtn.style.marginTop = "auto";
-      joinBtn.textContent = "Join Live Class Now";
-
-      joinBtn.addEventListener("click", () => {
-        launchSessionModal(session);
-      });
+        `Time: ${session.startTime || "—"} – ` +
+        `${session.endTime || "—"}`;
 
       card.append(
         topRow,
         meta,
         timeInfo,
-        modeTag,
-        joinBtn
+        createModeTag(session),
+        createJoinButton(session, "Join Live Class Now")
       );
 
       liveGridEl.appendChild(card);
@@ -235,7 +266,7 @@ import { onAuthStateChanged } from
       return;
     }
 
-    todaySessions.forEach((sched) => {
+    todaySessions.forEach(sched => {
       const liveRec = liveSessionsMap.get(sched.id);
 
       const isLive =
@@ -275,7 +306,8 @@ import { onAuthStateChanged } from
       meta.style.fontSize = "0.9rem";
 
       meta.textContent =
-        `Class: ${sched.className || "—"} • Teacher: ${sched.teacherName || "Teacher"}`;
+        `Class: ${sched.className || "—"} • ` +
+        `Teacher: ${sched.teacherName || "Teacher"}`;
 
       const timeInfo = document.createElement("p");
 
@@ -284,23 +316,16 @@ import { onAuthStateChanged } from
       timeInfo.style.fontSize = "0.85rem";
 
       timeInfo.textContent =
-        `Time: ${sched.startTime || "—"} – ${sched.endTime || "—"}`;
+        `Time: ${sched.startTime || "—"} – ` +
+        `${sched.endTime || "—"}`;
 
       card.append(topRow, meta, timeInfo);
 
       if (isLive) {
-        const joinBtn = document.createElement("button");
-
-        joinBtn.type = "button";
-        joinBtn.className = "btn btn-primary";
-        joinBtn.style.marginTop = "auto";
-        joinBtn.textContent = "Join Live Class";
-
-        joinBtn.addEventListener("click", () => {
-          launchSessionModal(liveRec);
-        });
-
-        card.appendChild(joinBtn);
+        card.append(
+          createModeTag(liveRec),
+          createJoinButton(liveRec, "Join Live Class")
+        );
       }
 
       scheduleGridEl.appendChild(card);
@@ -318,10 +343,9 @@ import { onAuthStateChanged } from
     );
 
     const snapshot = await getDocs(q);
-
     const list = [];
 
-    snapshot.docs.forEach((classDoc) => {
+    snapshot.docs.forEach(classDoc => {
       const classData = classDoc.data();
 
       if (
@@ -329,7 +353,9 @@ import { onAuthStateChanged } from
           classDoc.id,
           classData.className
         )
-      ) return;
+      ) {
+        return;
+      }
 
       const subjects = Array.isArray(classData.subjects)
         ? classData.subjects
@@ -341,30 +367,18 @@ import { onAuthStateChanged } from
           : [];
 
         sessions.forEach((sess, sessIdx) => {
-          if (sess && sess.date === todayStr) {
-            list.push({
-              id: `${classDoc.id}__${subjIdx}__${sessIdx}`,
+          if (!sess || sess.date !== todayStr) return;
 
-              classId: classDoc.id,
-
-              className:
-                classData.className || "Class",
-
-              subject:
-                subj.subjectName ||
-                subj.name ||
-                "Subject",
-
-              teacherName:
-                subj.teacherName || "Teacher",
-
-              date: sess.date,
-
-              startTime: sess.startTime || "",
-
-              endTime: sess.endTime || ""
-            });
-          }
+          list.push({
+            id: `${classDoc.id}__${subjIdx}__${sessIdx}`,
+            classId: classDoc.id,
+            className: classData.className || "Class",
+            subject: subj.subjectName || subj.name || "Subject",
+            teacherName: subj.teacherName || "Teacher",
+            date: sess.date,
+            startTime: sess.startTime || "",
+            endTime: sess.endTime || ""
+          });
         });
       });
     });
@@ -391,36 +405,44 @@ import { onAuthStateChanged } from
     unsubscribeLive = onSnapshot(
       q,
 
-      (snapshot) => {
+      snapshot => {
         liveSessionsMap.clear();
 
-        snapshot.docs.forEach((docSnap) => {
+        const todayStr = getTodayLocalStr();
+
+        snapshot.docs.forEach(docSnap => {
           const data = {
-            id: docSnap.id,
-            ...docSnap.data()
+            ...docSnap.data(),
+            id: docSnap.id
           };
 
           if (
+            data.date === todayStr &&
             matchesStudentClass(
               data.classId,
               data.className
             )
           ) {
-            liveSessionsMap.set(
-              docSnap.id,
-              data
-            );
+            liveSessionsMap.set(docSnap.id, data);
           }
         });
 
         renderLiveNow();
         renderTodaySchedule();
+
+        if (
+          typeof window.syncStudentLiveSessions === "function"
+        ) {
+          window.syncStudentLiveSessions(
+            Array.from(liveSessionsMap.values())
+          );
+        }
       },
 
-      (err) => {
+      error => {
         console.error(
           "Student live sessions listener error:",
-          err
+          error
         );
 
         showMessage(
@@ -431,7 +453,21 @@ import { onAuthStateChanged } from
     );
   }
 
-  onAuthStateChanged(auth, async (user) => {
+  onAuthStateChanged(auth, async user => {
+    if (unsubscribeLive) {
+      unsubscribeLive();
+      unsubscribeLive = null;
+    }
+
+    studentProfile = null;
+    todaySessions = [];
+    liveSessionsMap.clear();
+
+    renderLiveNow();
+    renderTodaySchedule();
+
+    window.closeStudentLiveClassModal?.();
+
     if (!user) {
       showMessage(
         "Sign in as an active student to view online classes.",

@@ -1,83 +1,106 @@
 
-import { auth, db } from "./firebase-config.js";
-
-import {
-  collection,
-  doc,
-  getDoc,
-  onSnapshot,
-  query,
-  where
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
-import { onAuthStateChanged } from
-  "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
 (() => {
   "use strict";
-
-  let studentProfile = null;
-  let studentUid = "";
-  let unsubscribeLive = null;
-  let jitsiApi = null;
-  let currentActiveSessionId = "";
-  let dismissedSessionId = "";
 
   let modalBackdrop = null;
   let titleEl = null;
   let metaEl = null;
   let stageEl = null;
-  let joinBtn = null;
-  let closeBtn = null;
+  let externalLink = null;
+  let currentSession = null;
 
-  let jitsiLoading = null;
-  let mountVersion = 0;
+  const providerNames = {
+    jitsi: "Jitsi Meet",
+    zoom: "Zoom Meeting",
+    meet: "Google Meet",
+    youtube: "YouTube Live"
+  };
 
-  function ensureJitsiScript() {
-    if (typeof window.JitsiMeetExternalAPI === "function") {
-      return Promise.resolve(true);
+  function validateMeetingUrl(input, mode) {
+    try {
+      const url = new URL(String(input || "").trim());
+
+      if (
+        url.protocol !== "https:" ||
+        url.username ||
+        url.password ||
+        url.port
+      ) {
+        return "";
+      }
+
+      const host = url.hostname.toLowerCase();
+
+      if (
+        mode === "jitsi" &&
+        host === "meet.jit.si" &&
+        /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)
+      ) {
+        return url.href;
+      }
+
+      if (
+        mode === "zoom" &&
+        (host === "zoom.us" ||
+          host.endsWith(".zoom.us")) &&
+        /^\/(?:j|my|wc)\//.test(url.pathname)
+      ) {
+        return url.href;
+      }
+
+      if (
+        mode === "meet" &&
+        host === "meet.google.com" &&
+        /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?$/.test(url.pathname)
+      ) {
+        return url.href;
+      }
+
+      return "";
+
+    } catch {
+      return "";
     }
+  }
 
-    if (jitsiLoading) return jitsiLoading;
+  function getMeetingUrl(session) {
+    if (!session) return "";
 
-    jitsiLoading = new Promise(resolve => {
-      const script = document.createElement("script");
-
-      script.src = "https://meet.jit.si/external_api.js";
-      script.async = true;
-
-      let done = false;
-
-      const finish = ok => {
-        if (done) return;
-
-        done = true;
-        clearTimeout(timer);
-
-        if (!ok) script.remove();
-
-        resolve(ok);
-      };
-
-      const timer = setTimeout(() => finish(false), 15000);
-
-      script.onload = () => finish(
-        typeof window.JitsiMeetExternalAPI === "function"
+    if (session.mode === "jitsi") {
+      const savedUrl = validateMeetingUrl(
+        session.meetingUrl,
+        "jitsi"
       );
 
-      script.onerror = () => finish(false);
+      if (savedUrl) return savedUrl;
 
-      document.head.appendChild(script);
+      if (session.roomName) {
+        return validateMeetingUrl(
+          `https://meet.jit.si/${encodeURIComponent(session.roomName)}`,
+          "jitsi"
+        );
+      }
+    }
 
-    }).finally(() => {
-      jitsiLoading = null;
-    });
+    if (["zoom", "meet"].includes(session.mode)) {
+      return validateMeetingUrl(
+        session.meetingUrl,
+        session.mode
+      );
+    }
 
-    return jitsiLoading;
+    if (
+      session.mode === "youtube" &&
+      /^[A-Za-z0-9_-]{11}$/.test(session.youtubeVideoId || "")
+    ) {
+      return `https://www.youtube.com/watch?v=${session.youtubeVideoId}`;
+    }
+
+    return "";
   }
 
   function ensureStudentLiveModal() {
-    if (document.getElementById("student-live-class-modal")) return;
+    if (modalBackdrop) return;
 
     const style = document.createElement("style");
 
@@ -93,6 +116,7 @@ import { onAuthStateChanged } from
         justify-content: center;
         padding: 1rem;
         z-index: 1500;
+        box-sizing: border-box;
       }
 
       #student-live-class-modal[hidden] {
@@ -101,9 +125,10 @@ import { onAuthStateChanged } from
 
       .student-live-dialog {
         width: min(1020px, 100%);
+        max-height: 94vh;
         background: #ffffff;
         border-radius: 16px;
-        overflow: hidden;
+        overflow: auto;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
         display: flex;
         flex-direction: column;
@@ -126,29 +151,37 @@ import { onAuthStateChanged } from
         color: #ffffff;
         font-size: 0.72rem;
         font-weight: 700;
-        padding: 0.2rem 0.55rem;
+        padding: 0.25rem 0.55rem;
         border-radius: 999px;
         margin-right: 0.5rem;
-        vertical-align: middle;
         text-transform: uppercase;
       }
 
       .student-live-actions {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.5rem;
         align-items: center;
       }
 
-      .student-live-join-btn {
+      .student-live-browser-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         background: #2563eb;
         color: #ffffff;
         border: none;
         border-radius: 8px;
-        padding: 0.5rem 0.9rem;
+        padding: 0.6rem 0.9rem;
         font: inherit;
         font-size: 0.88rem;
         font-weight: 600;
+        text-decoration: none;
         cursor: pointer;
+      }
+
+      .student-live-browser-btn[hidden] {
+        display: none !important;
       }
 
       .student-live-close-btn {
@@ -156,7 +189,7 @@ import { onAuthStateChanged } from
         color: #ffffff;
         border: 1px solid rgba(255, 255, 255, 0.25);
         border-radius: 8px;
-        padding: 0.5rem 0.85rem;
+        padding: 0.6rem 0.85rem;
         font: inherit;
         font-size: 0.88rem;
         font-weight: 600;
@@ -165,20 +198,69 @@ import { onAuthStateChanged } from
 
       .student-live-stage {
         width: 100%;
+        background: #ffffff;
+      }
+
+      .student-live-stage.youtube-stage {
         height: min(72vh, 620px);
         background: #020617;
       }
 
       .student-live-stage iframe {
+        display: block;
         width: 100%;
         height: 100%;
         border: 0;
+      }
+
+      .student-external-meeting {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: #334155;
+      }
+
+      .student-external-meeting h2 {
+        color: #0f172a;
+        margin: 0 0 0.8rem;
+      }
+
+      .student-external-meeting p {
+        max-width: 620px;
+        margin: 0.75rem auto;
+        line-height: 1.6;
+      }
+
+      .student-external-meeting .student-live-browser-btn {
+        margin: 1rem auto;
+      }
+
+      @media (max-width: 600px) {
+        #student-live-class-modal {
+          padding: 0.5rem;
+        }
+
+        .student-live-header {
+          padding: 0.8rem;
+        }
+
+        .student-live-actions {
+          width: 100%;
+        }
+
+        .student-live-stage.youtube-stage {
+          height: 55vh;
+        }
+
+        .student-external-meeting {
+          padding: 1.5rem 0.8rem;
+        }
       }
     `;
 
     document.head.appendChild(style);
 
     modalBackdrop = document.createElement("div");
+
     modalBackdrop.id = "student-live-class-modal";
     modalBackdrop.hidden = true;
 
@@ -187,7 +269,10 @@ import { onAuthStateChanged } from
     dialog.className = "student-live-dialog";
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
-    dialog.setAttribute("aria-labelledby", "student-live-title");
+    dialog.setAttribute(
+      "aria-labelledby",
+      "student-live-title"
+    );
 
     const header = document.createElement("div");
     header.className = "student-live-header";
@@ -199,6 +284,7 @@ import { onAuthStateChanged } from
 
     metaEl = document.createElement("div");
     metaEl.id = "student-live-meta";
+
     metaEl.style.fontSize = "0.82rem";
     metaEl.style.color = "#cbd5e1";
     metaEl.style.marginTop = "0.2rem";
@@ -208,31 +294,30 @@ import { onAuthStateChanged } from
     const actionsWrap = document.createElement("div");
     actionsWrap.className = "student-live-actions";
 
-    joinBtn = document.createElement("button");
-    joinBtn.type = "button";
-    joinBtn.className = "student-live-join-btn";
-    joinBtn.textContent = "Connect / Rejoin";
+    externalLink = document.createElement("a");
 
-    joinBtn.addEventListener("click", () => {
-      if (window.__eduStudentActiveSession) {
-        mountClassroom(window.__eduStudentActiveSession);
-      }
-    });
+    externalLink.className = "student-live-browser-btn";
+    externalLink.target = "_blank";
+    externalLink.rel = "noopener noreferrer";
+    externalLink.textContent = "Open in Browser";
+    externalLink.hidden = true;
 
-    closeBtn = document.createElement("button");
+    const closeBtn = document.createElement("button");
+
     closeBtn.type = "button";
     closeBtn.className = "student-live-close-btn";
-    closeBtn.textContent = "Leave / Hide";
+    closeBtn.textContent = "Close / Return";
 
-    closeBtn.addEventListener("click", () => {
-      dismissedSessionId = currentActiveSessionId;
-      hideStudentLiveModal();
-    });
+    closeBtn.addEventListener(
+      "click",
+      hideStudentLiveModal
+    );
 
-    actionsWrap.append(joinBtn, closeBtn);
+    actionsWrap.append(externalLink, closeBtn);
     header.append(infoWrap, actionsWrap);
 
     stageEl = document.createElement("div");
+
     stageEl.className = "student-live-stage";
     stageEl.id = "student-live-stage";
 
@@ -243,20 +328,14 @@ import { onAuthStateChanged } from
   }
 
   function destroyClassroomStage() {
-    mountVersion++;
-
-    if (jitsiApi) {
-      try {
-        jitsiApi.dispose();
-      } catch (err) {
-        console.warn("Student Jitsi dispose warning:", err);
-      }
-
-      jitsiApi = null;
-    }
-
     if (stageEl) {
       stageEl.replaceChildren();
+      stageEl.className = "student-live-stage";
+    }
+
+    if (externalLink) {
+      externalLink.removeAttribute("href");
+      externalLink.hidden = true;
     }
   }
 
@@ -267,178 +346,116 @@ import { onAuthStateChanged } from
       modalBackdrop.hidden = true;
     }
 
+    currentSession = null;
+
     window.__eduStudentActiveSession = null;
   }
 
-  function stageMessage(message, url) {
-    stageEl.replaceChildren();
+  function showStageError(message) {
+    const panel = document.createElement("div");
+
+    panel.className = "student-external-meeting";
 
     const p = document.createElement("p");
 
-    p.style.cssText = "color:white;padding:1rem;margin:0";
     p.textContent = message;
 
-    stageEl.appendChild(p);
-
-    if (url) {
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-
-      link.style.cssText =
-        "display:inline-block;color:white;padding:1rem;text-decoration:underline";
-
-      link.textContent = "Open classroom in browser";
-
-      stageEl.appendChild(link);
-    }
+    panel.appendChild(p);
+    stageEl.appendChild(panel);
   }
 
-  async function mountClassroom(session) {
-    ensureStudentLiveModal();
-    destroyClassroomStage();
+  function renderExternalClassroom(session, url) {
+    const provider =
+      providerNames[session.mode] || "Online Meeting";
 
-    const version = mountVersion;
+    const panel = document.createElement("div");
 
-    const current = () =>
-      version === mountVersion && !modalBackdrop.hidden;
+    panel.className = "student-external-meeting";
 
-    let url = "";
+    const title = document.createElement("h2");
 
-    stageMessage("Connecting to live classroom…");
+    title.textContent = provider;
 
-    try {
-      if (
-        session.mode === "jitsi" &&
-        typeof session.roomName === "string" &&
-        session.roomName.trim()
-      ) {
-        url = `https://meet.jit.si/${encodeURIComponent(session.roomName)}`;
+    const message = document.createElement("p");
 
-        const loaded = await ensureJitsiScript();
+    message.textContent =
+      "Your live classroom opens on the meeting " +
+      "platform in an external browser.";
 
-        if (!current()) return;
+    const instructions = document.createElement("p");
 
-        if (!loaded) {
-          throw new Error("Meeting service could not load.");
-        }
+    instructions.textContent =
+      "If the meeting did not open automatically, " +
+      "click the button below. Allow microphone " +
+      "and camera access when requested.";
 
-        stageEl.replaceChildren();
+    const joinLink = document.createElement("a");
 
-        const api = new window.JitsiMeetExternalAPI("meet.jit.si", {
-          roomName: session.roomName,
-          parentNode: stageEl,
-          width: "100%",
-          height: "100%",
+    joinLink.href = url;
+    joinLink.target = "_blank";
+    joinLink.rel = "noopener noreferrer";
+    joinLink.className = "student-live-browser-btn";
+    joinLink.textContent = `Join ${provider}`;
 
-          userInfo: {
-            displayName:
-              studentProfile?.fullName ||
-              studentProfile?.name ||
-              "Student"
-          },
+    const note = document.createElement("p");
 
-          configOverwrite: {
-            prejoinPageEnabled: false,
-            startWithAudioMuted: true,
-            startWithVideoMuted: true
-          }
-        });
+    note.textContent =
+      "If the teacher has not started the meeting " +
+      "yet, wait for the host to admit you.";
 
-        jitsiApi = api;
+    panel.append(
+      title,
+      message,
+      instructions,
+      joinLink,
+      note
+    );
 
-        api.addListener("readyToClose", () => {
-          if (!current()) return;
+    stageEl.appendChild(panel);
 
-          dismissedSessionId = session.id;
-
-          hideStudentLiveModal();
-        });
-
-        let joined = false;
-
-        api.addListener("videoConferenceJoined", () => {
-          joined = true;
-        });
-
-        setTimeout(() => {
-          if (current() && !joined) {
-            showBrowserLink(url);
-          }
-        }, 20000);
-
-      } else if (
-        session.mode === "youtube" &&
-        /^[A-Za-z0-9_-]{11}$/.test(session.youtubeVideoId || "")
-      ) {
-        url = `https://www.youtube.com/watch?v=${session.youtubeVideoId}`;
-
-        stageEl.replaceChildren();
-
-        const iframe = document.createElement("iframe");
-
-        iframe.src =
-          `https://www.youtube.com/embed/${session.youtubeVideoId}?autoplay=1&rel=0`;
-
-        iframe.allow =
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-
-        iframe.allowFullscreen = true;
-        iframe.referrerPolicy = "strict-origin-when-cross-origin";
-        iframe.title = "YouTube live classroom";
-
-        stageEl.appendChild(iframe);
-
-        showBrowserLink(url);
-
-      } else {
-        throw new Error(
-          "Meeting details are missing or invalid. Ask your teacher to restart the class."
-        );
-      }
-
-    } catch (error) {
-      if (!current()) return;
-
-      console.error("Student classroom error:", error);
-
-      destroyClassroomStage();
-
-      stageMessage(
-        `${error.message} Click Connect / Rejoin to retry.`,
-        url
-      );
-    }
+    // Direct external navigation during the Join button click.
+    window.open(
+      url,
+      "_blank",
+      "noopener,noreferrer"
+    );
   }
 
-  function showBrowserLink(url) {
-    if (stageEl.querySelector(".student-browser-link")) return;
+  function renderYouTubeClassroom(session) {
+    stageEl.classList.add("youtube-stage");
 
-    const link = document.createElement("a");
+    const iframe = document.createElement("iframe");
 
-    link.className = "student-browser-link";
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    iframe.src =
+      `https://www.youtube.com/embed/${session.youtubeVideoId}` +
+      "?autoplay=1&rel=0";
 
-    link.textContent = "Cannot connect? Open in browser";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; " +
+      "encrypted-media; gyroscope; picture-in-picture";
 
-    link.style.cssText =
-      "display:block;background:#0f172a;color:white;padding:8px;text-align:center;font-size:13px";
+    iframe.allowFullscreen = true;
 
-    const frame = stageEl.querySelector("iframe");
+    iframe.referrerPolicy =
+      "strict-origin-when-cross-origin";
 
-    if (frame) {
-      frame.style.height = "calc(100% - 40px)";
-    }
+    iframe.title = "YouTube Live Classroom";
 
-    stageEl.appendChild(link);
+    stageEl.appendChild(iframe);
   }
 
   function openStudentLiveModal(session) {
+    if (!session || session.status !== "live") {
+      return;
+    }
+
     ensureStudentLiveModal();
+
+    destroyClassroomStage();
+
+    currentSession = session;
+
+    window.__eduStudentActiveSession = session;
 
     const badge = document.createElement("span");
 
@@ -448,170 +465,86 @@ import { onAuthStateChanged } from
     titleEl.replaceChildren(
       badge,
       document.createTextNode(
-        `${session.subject || "Live Class"} — ${session.className || "Class"}`
+        `${session.subject || "Live Class"} — ` +
+        `${session.className || "Class"}`
       )
     );
 
-    metaEl.textContent =
-      `Teacher: ${session.teacherName || "Teacher"} • ${session.startTime || ""} – ${session.endTime || ""}`;
+    const provider =
+      providerNames[session.mode] || "Online Classroom";
 
-    window.__eduStudentActiveSession = session;
+    metaEl.textContent =
+      `Teacher: ${session.teacherName || "Teacher"} • ` +
+      `${provider} • ` +
+      `${session.startTime || ""} – ${session.endTime || ""}`;
 
     modalBackdrop.hidden = false;
 
-    mountClassroom(session);
+    const url = getMeetingUrl(session);
+
+    if (!url) {
+      showStageError(
+        "Meeting details are missing or invalid. " +
+        "Ask your teacher to restart the class."
+      );
+
+      return;
+    }
+
+    externalLink.href = url;
+    externalLink.hidden = false;
+
+    if (session.mode === "youtube") {
+      renderYouTubeClassroom(session);
+
+    } else {
+      renderExternalClassroom(session, url);
+    }
   }
 
-  window.openStudentLiveClassModal = (session) => {
-    currentActiveSessionId = session.id;
-    dismissedSessionId = "";
-
+  window.openStudentLiveClassModal = session => {
     openStudentLiveModal(session);
   };
 
-  function isStudentEnrolledInSession(session) {
-    if (!studentProfile) return false;
-
-    const studentClassId = studentProfile.classId || "";
-
-    const studentClassIds = Array.isArray(studentProfile.classIds)
-      ? studentProfile.classIds
-      : [];
-
-    const studentClassName = String(
-      studentProfile.className || ""
-    ).trim().toLowerCase();
-
-    const sessionClassId = session.classId || "";
-
-    const sessionClassName = String(
-      session.className || ""
-    ).trim().toLowerCase();
-
-    if (
-      studentClassId &&
-      sessionClassId &&
-      studentClassId === sessionClassId
-    ) {
-      return true;
-    }
-
-    if (
-      sessionClassId &&
-      studentClassIds.includes(sessionClassId)
-    ) {
-      return true;
-    }
-
-    if (
-      studentClassName &&
-      sessionClassName &&
-      studentClassName === sessionClassName
-    ) {
-      return true;
-    }
-
-    return false;
-  }
-
-  function startLiveListener(academyId) {
-    if (unsubscribeLive) {
-      unsubscribeLive();
-      unsubscribeLive = null;
-    }
-
-    const q = query(
-      collection(db, "liveClasses"),
-      where("academyId", "==", academyId),
-      where("status", "==", "live")
-    );
-
-    unsubscribeLive = onSnapshot(
-      q,
-
-      (snapshot) => {
-        const matchingSessions = snapshot.docs
-          .map((d) => ({
-            id: d.id,
-            ...d.data()
-          }))
-          .filter(isStudentEnrolledInSession);
-
-        if (!matchingSessions.length) {
-          if (currentActiveSessionId) {
-            currentActiveSessionId = "";
-            dismissedSessionId = "";
-
-            hideStudentLiveModal();
-          }
-
-          return;
-        }
-
-        // Keep the manually selected classroom open.
-        // Never automatically switch to another session.
-
-        if (
-          currentActiveSessionId &&
-          !matchingSessions.some(
-            s => s.id === currentActiveSessionId
-          )
-        ) {
-          currentActiveSessionId = "";
-
-          hideStudentLiveModal();
-        }
-      },
-
-      (err) => {
-        console.warn(
-          "Student live class listener skipped:",
-          err.code || err.message
-        );
-      }
-    );
-  }
-
-  onAuthStateChanged(auth, async (user) => {
-    if (unsubscribeLive) {
-      unsubscribeLive();
-      unsubscribeLive = null;
-    }
-
-    currentActiveSessionId = "";
-    studentProfile = null;
-
+  window.closeStudentLiveClassModal = () => {
     hideStudentLiveModal();
+  };
 
-    if (!user) return;
+  // The existing student page supplies synchronized Firestore sessions.
+  // This avoids a second duplicate Firestore listener.
 
-    try {
-      const snap = await getDoc(
-        doc(db, "users", user.uid)
-      );
+  window.syncStudentLiveSessions = sessions => {
+    if (!currentSession) return;
 
-      if (!snap.exists()) return;
+    const activeSession = Array.isArray(sessions)
+      ? sessions.find(
+          session =>
+            session.id === currentSession.id &&
+            session.status === "live"
+        )
+      : null;
 
-      const profile = snap.data();
+    if (!activeSession) {
+      hideStudentLiveModal();
 
-      if (
-        profile.role !== "student" ||
-        profile.isActive !== true ||
-        !profile.academyId
-      ) {
-        return;
-      }
-
-      studentUid = user.uid;
-      studentProfile = profile;
-
-      startLiveListener(profile.academyId);
-
-    } catch (err) {
-      console.warn(
-        "Student live class init skipped:",
-        err.code || err.message
-      );
+      return;
     }
-  });
+
+    const oldUrl = getMeetingUrl(currentSession);
+    const newUrl = getMeetingUrl(activeSession);
+
+    if (
+      currentSession.mode !== activeSession.mode ||
+      oldUrl !== newUrl
+    ) {
+      // Require a fresh user click if the teacher changes the meeting.
+      hideStudentLiveModal();
+
+      return;
+    }
+
+    currentSession = activeSession;
+
+    window.__eduStudentActiveSession = activeSession;
+  };
 })();
