@@ -1,11 +1,22 @@
 /**
  * EduAdmin — Centralized Responsive Web Ads Controller
- * Adsterra: 7 unique ad units
- * No automatic ad refresh or rotation.
+ *
+ * Desktop:
+ * Preserve existing advertisement placements.
+ *
+ * Mobile:
+ * Relocate advertisements into top and bottom zones.
+ * Use suitable unused advertisement units.
+ *
+ * No automatic advertisement refresh or rotation.
  */
 
 (() => {
   "use strict";
+
+  // ==========================================
+  // NATIVE APPLICATION PROTECTION
+  // ==========================================
 
   const isNativeWrapper =
     Boolean(window.cordova) ||
@@ -13,8 +24,10 @@
 
   if (isNativeWrapper) return;
 
+  const MOBILE_BREAKPOINT = 850;
+
   // ==========================================
-  // AD UNIT CONFIGURATION
+  // ADSTERRA CONFIGURATION
   // ==========================================
 
   const AD_CONFIG = {
@@ -78,12 +91,10 @@
       width: 160,
       src: "https://bauval.org/22/2b899df40c97066231841f71f54edb74"
     }
-
-    // Add future ad units here.
   };
 
   // ==========================================
-  // HTML AD TYPE MAPPING
+  // EXISTING HTML AD TYPE MAPPING
   // ==========================================
 
   const AD_TYPES = {
@@ -103,84 +114,588 @@
     "banner-468": "banner468",
     "banner-160-300": "banner160300",
     "banner-160-600": "banner160600"
-
-    // Add future HTML identifiers here.
   };
 
   // ==========================================
-  // DUPLICATE PREVENTION
+  // MOBILE ALTERNATIVE AD UNITS
+  // ==========================================
+
+  const MOBILE_FALLBACKS = {
+
+    banner320: [
+      "banner300",
+      "banner160300",
+      "banner160600"
+    ],
+
+    banner728: [
+      "banner468",
+      "banner320",
+      "banner300",
+      "banner160300",
+      "banner160600"
+    ],
+
+    banner468: [
+      "banner320",
+      "banner300",
+      "banner160300",
+      "banner160600"
+    ],
+
+    banner300: [
+      "banner320",
+      "banner160300",
+      "banner160600"
+    ],
+
+    banner160300: [
+      "banner300",
+      "banner320",
+      "banner160600"
+    ],
+
+    banner160600: [
+      "banner160300",
+      "banner300",
+      "banner320"
+    ],
+
+    native: []
+  };
+
+  // ==========================================
+  // CONTROLLER STATE
   // ==========================================
 
   const loadedAdUnits = new Set();
+
+  const bannerQueue = [];
+
+  let isProcessingQueue = false;
+
+  let pageInitialized = false;
+
+  let mobileLayout = false;
+
+  let resizeTimer = null;
+
+  // ==========================================
+  // SCREEN HELPERS
+  // ==========================================
+
+  function isMobileScreen() {
+
+    return (
+      document.documentElement.clientWidth <=
+      MOBILE_BREAKPOINT
+    );
+  }
+
+  function horizontalExtras(element) {
+
+    const style = getComputedStyle(element);
+
+    return [
+      "paddingLeft",
+      "paddingRight",
+      "borderLeftWidth",
+      "borderRightWidth"
+    ].reduce((total, property) => {
+
+      return total +
+        (parseFloat(style[property]) || 0);
+
+    }, 0);
+  }
+
+  function availableWidth(element) {
+
+    if (!element) return 0;
+
+    const style = getComputedStyle(element);
+
+    const padding =
+      (parseFloat(style.paddingLeft) || 0) +
+      (parseFloat(style.paddingRight) || 0);
+
+    return Math.max(
+      0,
+      element.clientWidth - padding
+    );
+  }
+
+  function getSlotWidth(slot) {
+
+    const viewport =
+      document.documentElement.clientWidth;
+
+    const parentWidth =
+      availableWidth(slot.parentElement);
+
+    return Math.max(
+      0,
+      Math.min(parentWidth, viewport) -
+      horizontalExtras(slot)
+    );
+  }
+
+  function isVisible(element) {
+
+    if (!element || element.hidden) {
+      return false;
+    }
+
+    let current = element;
+
+    while (current) {
+
+      const style = getComputedStyle(current);
+
+      if (
+        current.hidden ||
+        style.display === "none" ||
+        style.visibility === "hidden"
+      ) {
+        return false;
+      }
+
+      current = current.parentElement;
+    }
+
+    return true;
+  }
+
+  function unitId(config) {
+
+    return config.key || config.containerId;
+  }
+
+  // ==========================================
+  // MOBILE PLACEMENT CLASSIFICATION
+  // ==========================================
+
+  function getMobilePosition(slot, pageHeight) {
+
+    // Optional explicit placement for future pages.
+
+    if (slot.dataset.adMobilePosition === "top") {
+      return "top";
+    }
+
+    if (slot.dataset.adMobilePosition === "bottom") {
+      return "bottom";
+    }
+
+    // Existing header and top placements.
+
+    if (
+      slot.classList.contains("edu-ad-header") ||
+      slot.closest(".main-header") ||
+      slot.closest(".dashboard-topbar") ||
+      slot.closest(".edu-ad-top-row") ||
+      slot.dataset.adType === "top-banner-728"
+    ) {
+      return "top";
+    }
+
+    // Existing bottom placements.
+
+    if (
+      slot.closest("footer") ||
+      slot.closest(".edu-ad-bottom-row") ||
+      slot.classList.contains("edu-ad-bottom-left") ||
+      slot.classList.contains("edu-ad-bottom-right")
+    ) {
+      return "bottom";
+    }
+
+    // Automatic classification by page position.
+
+    const rect = slot.getBoundingClientRect();
+
+    const position =
+      rect.top +
+      window.scrollY +
+      rect.height / 2;
+
+    return position <= pageHeight / 2
+      ? "top"
+      : "bottom";
+  }
+
+  // ==========================================
+  // CREATE MOBILE ADVERTISEMENT ZONES
+  // ==========================================
+
+  function createMobileZones() {
+
+    let topZone =
+      document.getElementById("edu-ad-mobile-top");
+
+    let bottomZone =
+      document.getElementById("edu-ad-mobile-bottom");
+
+    if (topZone && bottomZone) {
+
+      return {
+        topZone,
+        bottomZone
+      };
+    }
+
+    const dashboardMain =
+      document.querySelector(".dashboard-main");
+
+    const main =
+      dashboardMain ||
+      document.querySelector("main") ||
+      document.body;
+
+    const header =
+      dashboardMain?.querySelector(".dashboard-topbar") ||
+      document.querySelector(".main-header");
+
+    const footer =
+      main.querySelector("footer") ||
+      document.querySelector(".main-footer") ||
+      document.querySelector("footer");
+
+    topZone = document.createElement("div");
+
+    topZone.id = "edu-ad-mobile-top";
+
+    topZone.className =
+      "edu-ad-mobile-zone edu-ad-mobile-top";
+
+    topZone.setAttribute(
+      "aria-label",
+      "Advertisements"
+    );
+
+    bottomZone = document.createElement("div");
+
+    bottomZone.id = "edu-ad-mobile-bottom";
+
+    bottomZone.className =
+      "edu-ad-mobile-zone edu-ad-mobile-bottom";
+
+    bottomZone.setAttribute(
+      "aria-label",
+      "Advertisements"
+    );
+
+    // Top ads appear after navigation.
+
+    if (header) {
+
+      header.insertAdjacentElement(
+        "afterend",
+        topZone
+      );
+
+    } else {
+
+      main.prepend(topZone);
+    }
+
+    // Bottom ads appear before footer.
+
+    if (
+      footer &&
+      (!dashboardMain || dashboardMain.contains(footer))
+    ) {
+
+      footer.insertAdjacentElement(
+        "beforebegin",
+        bottomZone
+      );
+
+    } else {
+
+      main.appendChild(bottomZone);
+    }
+
+    return {
+      topZone,
+      bottomZone
+    };
+  }
+
+  // ==========================================
+  // RELOCATE MOBILE ADVERTISEMENTS
+  // ==========================================
+
+  function relocateMobileAds(slots) {
+
+    // Measure positions before moving any slots.
+
+    const pageHeight = Math.max(
+      document.body.scrollHeight,
+      document.documentElement.scrollHeight,
+      window.innerHeight
+    );
+
+    const placements = slots.map(slot => {
+
+      // Empty slots normally have display:none.
+      // Temporarily expose them for measurement.
+
+      slot.dataset.adMeasuring = "true";
+
+      const position =
+        getMobilePosition(slot, pageHeight);
+
+      delete slot.dataset.adMeasuring;
+
+      return {
+        slot,
+        position
+      };
+    });
+
+    const {
+      topZone,
+      bottomZone
+    } = createMobileZones();
+
+    placements.forEach(({ slot, position }) => {
+
+      slot.dataset.adOriginalType =
+        slot.dataset.adType;
+
+      slot.dataset.adPlacement = position;
+
+      slot.classList.add(
+        "edu-ad-mobile-relocated"
+      );
+
+      // Remove desktop-only inline positioning.
+
+      slot.style.removeProperty("width");
+      slot.style.removeProperty("max-width");
+      slot.style.removeProperty("min-width");
+      slot.style.removeProperty("margin");
+      slot.style.removeProperty("position");
+      slot.style.removeProperty("left");
+      slot.style.removeProperty("right");
+      slot.style.removeProperty("top");
+      slot.style.removeProperty("bottom");
+      slot.style.removeProperty("transform");
+
+      if (position === "top") {
+
+        topZone.appendChild(slot);
+
+      } else {
+
+        bottomZone.appendChild(slot);
+      }
+    });
+  }
+
+  // ==========================================
+  // CHECK WHETHER AN AD UNIT FITS
+  // ==========================================
+
+  function configFits(config, width) {
+
+    if (!config || width <= 0) {
+      return false;
+    }
+
+    if (config.type === "native") {
+      return true;
+    }
+
+    return config.width <= width + 0.5;
+  }
+
+  // ==========================================
+  // SELECT MOBILE ADVERTISEMENT UNITS
+  // ==========================================
+
+  function planMobileAds(slots) {
+
+    const reservedUnits = new Set(
+      loadedAdUnits
+    );
+
+    const assignments = new Map();
+
+    // FIRST PASS:
+    // Reserve original units that already fit.
+    // This protects existing mobile-sized ads.
+
+    slots.forEach(slot => {
+
+      const originalName =
+        AD_TYPES[slot.dataset.adType];
+
+      const config =
+        AD_CONFIG[originalName];
+
+      if (!config) return;
+
+      const width = getSlotWidth(slot);
+
+      const id = unitId(config);
+
+      if (
+        configFits(config, width) &&
+        !reservedUnits.has(id)
+      ) {
+
+        assignments.set(
+          slot,
+          originalName
+        );
+
+        reservedUnits.add(id);
+      }
+    });
+
+    // SECOND PASS:
+    // Replace oversized units using unused
+    // mobile-compatible advertisement units.
+
+    slots.forEach(slot => {
+
+      if (assignments.has(slot)) {
+        return;
+      }
+
+      const originalName =
+        AD_TYPES[slot.dataset.adType];
+
+      const width = getSlotWidth(slot);
+
+      const alternatives =
+        MOBILE_FALLBACKS[originalName] || [];
+
+      for (const name of alternatives) {
+
+        const config = AD_CONFIG[name];
+
+        if (!config) continue;
+
+        const id = unitId(config);
+
+        if (
+          configFits(config, width) &&
+          !reservedUnits.has(id)
+        ) {
+
+          assignments.set(slot, name);
+
+          reservedUnits.add(id);
+
+          break;
+        }
+      }
+    });
+
+    return assignments;
+  }
 
   // ==========================================
   // SEQUENTIAL BANNER LOADING
   // ==========================================
 
-  const bannerQueue = [];
-  let isProcessingQueue = false;
-
   function processNextBanner() {
 
-    if (isProcessingQueue || bannerQueue.length === 0) {
+    if (
+      isProcessingQueue ||
+      bannerQueue.length === 0
+    ) {
       return;
     }
 
     isProcessingQueue = true;
 
-    const { target, cfg, slot } = bannerQueue.shift();
+    const {
+      target,
+      config,
+      slot
+    } = bannerQueue.shift();
 
     target.replaceChildren();
 
-    target.style.width = `${cfg.width}px`;
-    target.style.height = `${cfg.height}px`;
-    target.style.maxWidth = "100%";
+    target.style.width =
+      `${config.width}px`;
+
+    target.style.height =
+      `${config.height}px`;
 
     window.atOptions = {
-      key: cfg.key,
-      format: cfg.format,
-      height: cfg.height,
-      width: cfg.width,
+
+      key: config.key,
+      format: config.format,
+      height: config.height,
+      width: config.width,
       params: {}
     };
 
-    const invokeScript = document.createElement("script");
+    const invokeScript =
+      document.createElement("script");
 
     invokeScript.async = true;
-    invokeScript.setAttribute("data-cfasync", "false");
-    invokeScript.src = cfg.src;
 
-    const finishItem = () => {
+    invokeScript.setAttribute(
+      "data-cfasync",
+      "false"
+    );
+
+    invokeScript.src = config.src;
+
+    let finished = false;
+
+    function finishItem() {
+
+      if (finished) return;
+
+      finished = true;
 
       setTimeout(() => {
+
         isProcessingQueue = false;
+
         processNextBanner();
+
       }, 150);
-    };
+    }
 
-    invokeScript.addEventListener("load", finishItem, {
-      once: true
-    });
+    invokeScript.addEventListener(
+      "load",
+      finishItem,
+      { once: true }
+    );
 
-    invokeScript.addEventListener("error", () => {
+    invokeScript.addEventListener(
+      "error",
+      () => {
 
-      slot.hidden = true;
-      slot.dataset.adStatus = "error";
+        slot.hidden = true;
 
-      finishItem();
+        slot.dataset.adStatus = "error";
 
-    }, {
-      once: true
-    });
+        finishItem();
+      },
+      { once: true }
+    );
 
     target.appendChild(invokeScript);
   }
 
-  function queueStandardBanner(target, cfg, slot) {
+  function queueStandardBanner(
+    target,
+    config,
+    slot
+  ) {
 
     bannerQueue.push({
       target,
-      cfg,
+      config,
       slot
     });
 
@@ -188,86 +703,127 @@
   }
 
   // ==========================================
-  // NATIVE AD LOADER
+  // NATIVE ADVERTISEMENT LOADER
   // ==========================================
 
-  function appendNativeBanner(target, cfg) {
+  function appendNativeBanner(slot, config) {
 
-    const containerDiv = document.createElement("div");
+    const container =
+      document.createElement("div");
 
-    containerDiv.id = cfg.containerId;
-    containerDiv.style.width = "100%";
+    container.id = config.containerId;
 
-    const script = document.createElement("script");
+    container.style.width = "100%";
+
+    const script =
+      document.createElement("script");
 
     script.async = true;
-    script.setAttribute("fetchpriority", "high");
-    script.setAttribute("data-cfasync", "false");
-    script.src = cfg.src;
 
-    script.addEventListener("error", () => {
+    script.setAttribute(
+      "data-cfasync",
+      "false"
+    );
 
-      target.hidden = true;
-      target.dataset.adStatus = "error";
+    script.src = config.src;
 
-    }, {
-      once: true
-    });
+    script.addEventListener(
+      "error",
+      () => {
 
-    target.replaceChildren(containerDiv, script);
+        slot.hidden = true;
+
+        slot.dataset.adStatus = "error";
+      },
+      { once: true }
+    );
+
+    slot.replaceChildren(
+      container,
+      script
+    );
   }
 
   // ==========================================
-  // AD FORMAT HANDLERS
+  // RENDER ADVERTISEMENT
   // ==========================================
 
-  const AD_HANDLERS = {
+  function renderSlot(slot, selectedName) {
 
-    native(slot, cfg) {
-      appendNativeBanner(slot, cfg);
-    },
-
-    banner(slot, cfg) {
-
-      const bannerBox = document.createElement("div");
-
-      bannerBox.className = "edu-ad-banner-content";
-
-      slot.replaceChildren(bannerBox);
-
-      queueStandardBanner(bannerBox, cfg, slot);
+    if (
+      !slot ||
+      slot.hidden ||
+      slot.dataset.adRendered === "true"
+    ) {
+      return;
     }
 
-    // Future formats can be added here.
-  };
+    const originalName =
+      AD_TYPES[slot.dataset.adType];
 
-  // ==========================================
-  // RESPONSIVE WIDTH CALCULATION
-  // ==========================================
+    const configName =
+      selectedName || originalName;
 
-  function horizontalExtras(el) {
+    const config =
+      AD_CONFIG[configName];
 
-    const style = getComputedStyle(el);
+    if (!config) {
 
-    return [
-      "paddingLeft",
-      "paddingRight",
-      "borderLeftWidth",
-      "borderRightWidth"
-    ].reduce((sum, key) => {
-      return sum + (parseFloat(style[key]) || 0);
-    }, 0);
-  }
+      console.warn(
+        "EduAdmin Ads: Unknown ad type:",
+        slot.dataset.adType
+      );
 
-  function slotFits(slot, cfg) {
-
-    // Do not load advertisements hidden by CSS.
-
-    if (!slot.getClientRects().length) {
-      return false;
+      return;
     }
 
-    const rect = slot.getBoundingClientRect();
+    const id = unitId(config);
+
+    // Prevent duplicate advertisement requests.
+
+    if (loadedAdUnits.has(id)) {
+
+      slot.hidden = true;
+
+      slot.dataset.adStatus = "duplicate";
+
+      return;
+    }
+
+    // Temporarily expose the empty slot.
+
+    slot.dataset.adMeasuring = "true";
+
+    slot.dataset.adFormat = config.type;
+
+    if (config.type === "banner") {
+
+      slot.style.width =
+        `${config.width + horizontalExtras(slot)}px`;
+
+    } else {
+
+      slot.style.width = "100%";
+    }
+
+    delete slot.dataset.adMeasuring;
+
+    // Measure using a temporary child so that
+    // the empty-slot CSS does not interfere.
+
+    const placeholder =
+      document.createElement("div");
+
+    placeholder.style.width = "100%";
+
+    placeholder.style.height = "1px";
+
+    placeholder.style.visibility = "hidden";
+
+    slot.appendChild(placeholder);
+
+    const rect =
+      slot.getBoundingClientRect();
 
     const width =
       rect.width - horizontalExtras(slot);
@@ -275,185 +831,242 @@
     const viewport =
       document.documentElement.clientWidth;
 
-    // Prevent advertisements extending outside the screen.
+    const fits =
+      isVisible(slot) &&
+      configFits(config, width) &&
+      rect.left >= -1 &&
+      rect.right <= viewport + 1;
 
-    if (
-      width <= 0 ||
-      rect.left < -1 ||
-      rect.right > viewport + 1
-    ) {
-      return false;
-    }
-
-    // Standard banners must fit their original dimensions.
-
-    return (
-      cfg.type !== "banner" ||
-      width >= cfg.width - 0.5
-    );
-  }
-
-  // ==========================================
-  // SCREEN RESIZE AND ORIENTATION HANDLING
-  // ==========================================
-
-  function checkRenderedAds() {
-
-    document
-      .querySelectorAll(
-        '.edu-ad-slot[data-ad-rendered="true"]'
-      )
-      .forEach(slot => {
-
-        if (
-          slot.dataset.adStatus === "error" ||
-          (
-            slot.hidden &&
-            slot.dataset.adStatus !== "resize-hidden"
-          )
-        ) {
-          return;
-        }
-
-        const cfg =
-          AD_CONFIG[AD_TYPES[slot.dataset.adType]];
-
-        if (!cfg) return;
-
-        slot.hidden = false;
-
-        if (!slotFits(slot, cfg)) {
-
-          slot.hidden = true;
-          slot.dataset.adStatus = "resize-hidden";
-
-        } else if (
-          slot.dataset.adStatus === "resize-hidden"
-        ) {
-
-          slot.dataset.adStatus = "requested";
-        }
-      });
-  }
-
-  window.addEventListener(
-    "resize",
-    checkRenderedAds,
-    { passive: true }
-  );
-
-  // ==========================================
-  // RENDER AD SLOT
-  // ==========================================
-
-  function renderSlot(slotEl) {
-
-    if (
-      !slotEl ||
-      slotEl.hidden ||
-      slotEl.dataset.adRendered === "true"
-    ) {
-      return;
-    }
-
-    const adType = slotEl.dataset.adType;
-
-    const configName = AD_TYPES[adType];
-
-    const cfg = AD_CONFIG[configName];
-
-    if (!cfg) {
-
-      console.warn(
-        "EduAdmin Ads: Unknown ad type:",
-        adType
-      );
-
-      return;
-    }
-
-    const handler = AD_HANDLERS[cfg.type];
-
-    if (!handler) {
-
-      console.warn(
-        "EduAdmin Ads: Unsupported format:",
-        cfg.type
-      );
-
-      return;
-    }
-
-    // Measure the actual advertisement slot.
-
-    if (cfg.type === "banner") {
-
-      slotEl.style.width =
-        `${cfg.width + horizontalExtras(slotEl)}px`;
-    }
-
-    // Temporarily measure the empty slot without showing it.
-
-    slotEl.dataset.adMeasuring = "true";
-
-    const fits = slotFits(slotEl, cfg);
-
-    delete slotEl.dataset.adMeasuring;
-
-    // Skip advertisements that cannot fit.
+    placeholder.remove();
 
     if (!fits) {
 
-      slotEl.hidden = true;
+      slot.hidden = true;
 
-      slotEl.dataset.adStatus = "insufficient-space";
-
-      return;
-    }
-
-    const uniqueId = cfg.key || cfg.containerId;
-
-    // Prevent the same Adsterra unit appearing twice.
-
-    if (loadedAdUnits.has(uniqueId)) {
-
-      slotEl.hidden = true;
-      slotEl.dataset.adStatus = "duplicate";
-
-      console.warn(
-        "EduAdmin Ads: Duplicate ad unit skipped:",
-        adType
-      );
+      slot.dataset.adStatus =
+        "insufficient-space";
 
       return;
     }
 
-    loadedAdUnits.add(uniqueId);
+    loadedAdUnits.add(id);
 
-    slotEl.dataset.adRendered = "true";
-    slotEl.dataset.adStatus = "requested";
+    slot.dataset.adRendered = "true";
 
-    slotEl.setAttribute(
+    slot.dataset.adStatus = "requested";
+
+    slot.dataset.adSelectedUnit = configName;
+
+    slot.setAttribute(
       "aria-label",
       "Advertisement"
     );
 
-    handler(slotEl, cfg);
+    if (config.type === "native") {
+
+      appendNativeBanner(
+        slot,
+        config
+      );
+
+      return;
+    }
+
+    const bannerBox =
+      document.createElement("div");
+
+    bannerBox.className =
+      "edu-ad-banner-content";
+
+    bannerBox.style.width =
+      `${config.width}px`;
+
+    bannerBox.style.height =
+      `${config.height}px`;
+
+    slot.replaceChildren(bannerBox);
+
+    queueStandardBanner(
+      bannerBox,
+      config,
+      slot
+    );
   }
 
   // ==========================================
-  // INITIALIZE PAGE ADS
+  // INITIALIZE PAGE ADVERTISEMENTS
   // ==========================================
 
   function initPageAds() {
 
-    document
-      .querySelectorAll(".edu-ad-slot[data-ad-type]")
-      .forEach(renderSlot);
+    if (pageInitialized) return;
+
+    pageInitialized = true;
+
+    mobileLayout = isMobileScreen();
+
+    const slots = Array.from(
+
+      document.querySelectorAll(
+        ".edu-ad-slot[data-ad-type]"
+      )
+
+    ).filter(slot => {
+
+      return (
+        !slot.hidden &&
+        slot.dataset.adRendered !== "true" &&
+        !slot.classList.contains(
+          "edu-ad-loading-box"
+        )
+      );
+    });
+
+    if (!slots.length) return;
+
+    // Desktop: preserve original placements.
+
+    if (!mobileLayout) {
+
+      slots.forEach(slot => {
+
+        renderSlot(slot);
+      });
+
+      return;
+    }
+
+    // Mobile: relocate before requesting ads.
+
+    relocateMobileAds(slots);
+
+    // Temporarily expose zones during planning.
+
+    slots.forEach(slot => {
+
+      slot.dataset.adMeasuring = "true";
+    });
+
+    const assignments =
+      planMobileAds(slots);
+
+    slots.forEach(slot => {
+
+      delete slot.dataset.adMeasuring;
+    });
+
+    // Request selected mobile advertisements.
+
+    slots.forEach(slot => {
+
+      const selectedName =
+        assignments.get(slot);
+
+      if (!selectedName) {
+
+        slot.hidden = true;
+
+        slot.dataset.adStatus =
+          "no-compatible-unit";
+
+        console.warn(
+          "EduAdmin Ads: No unused compatible unit:",
+          slot.dataset.adType
+        );
+
+        return;
+      }
+
+      renderSlot(
+        slot,
+        selectedName
+      );
+    });
   }
 
   // ==========================================
-  // PUBLIC ADS CONTROLLER
+  // SCREEN RESIZE PROTECTION
+  // ==========================================
+
+  function checkRenderedAds() {
+
+    const slots =
+      document.querySelectorAll(
+        '.edu-ad-slot[data-ad-rendered="true"]'
+      );
+
+    slots.forEach(slot => {
+
+      if (
+        slot.dataset.adStatus === "error" ||
+        slot.dataset.adDismissed === "true"
+      ) {
+        return;
+      }
+
+      const config =
+        AD_CONFIG[
+          slot.dataset.adSelectedUnit
+        ];
+
+      if (!config) return;
+
+      if (
+        slot.hidden &&
+        slot.dataset.adStatus !== "resize-hidden"
+      ) {
+        return;
+      }
+
+      slot.hidden = false;
+
+      const rect =
+        slot.getBoundingClientRect();
+
+      const width =
+        rect.width -
+        horizontalExtras(slot);
+
+      const viewport =
+        document.documentElement.clientWidth;
+
+      const fits =
+        isVisible(slot) &&
+        configFits(config, width) &&
+        rect.left >= -1 &&
+        rect.right <= viewport + 1;
+
+      if (!fits) {
+
+        slot.hidden = true;
+
+        slot.dataset.adStatus =
+          "resize-hidden";
+
+      } else {
+
+        slot.dataset.adStatus =
+          "requested";
+      }
+    });
+  }
+
+  window.addEventListener(
+    "resize",
+    () => {
+
+      clearTimeout(resizeTimer);
+
+      resizeTimer = setTimeout(
+        checkRenderedAds,
+        150
+      );
+    },
+    { passive: true }
+  );
+
+  // ==========================================
+  // PUBLIC ADVERTISEMENT CONTROLLER
   // ==========================================
 
   window.EduAdminWebAds = {
@@ -462,56 +1075,78 @@
 
     renderSlot,
 
-    showLoadingAd(containerEl) {
+    showLoadingAd(container) {
 
-      if (!containerEl || isNativeWrapper) return;
+      if (!container || isNativeWrapper) {
+        return;
+      }
 
       if (
-        containerEl.dataset.adStatus === "duplicate" ||
-        containerEl.dataset.adStatus === "error"
+        container.dataset.adStatus === "duplicate" ||
+        container.dataset.adStatus === "error"
       ) {
         return;
       }
 
-      containerEl.hidden = false;
+      container.hidden = false;
 
-      containerEl.classList.add(
+      delete container.dataset.adDismissed;
+
+      container.classList.add(
         "edu-ad-slot",
         "edu-ad-loading-box"
       );
 
       if (
-        containerEl.dataset.adRendered !== "true"
+        container.dataset.adRendered === "true"
       ) {
 
-        containerEl.dataset.adType = "bottom-left-300";
+        checkRenderedAds();
 
-        renderSlot(containerEl);
+        return;
+      }
+
+      container.dataset.adType =
+        "bottom-left-300";
+
+      if (isMobileScreen()) {
+
+        const assignments =
+          planMobileAds([container]);
+
+        const selectedName =
+          assignments.get(container);
+
+        if (!selectedName) {
+
+          container.hidden = true;
+
+          return;
+        }
+
+        renderSlot(
+          container,
+          selectedName
+        );
 
       } else {
 
-        checkRenderedAds();
+        renderSlot(container);
       }
     },
 
-    hideLoadingAd(containerEl) {
+    hideLoadingAd(container) {
 
-      if (!containerEl) return;
+      if (!container) return;
 
-      containerEl.hidden = true;
+      container.hidden = true;
 
-      // Prevent resizing from reopening a dismissed loading ad.
-
-      if (
-        containerEl.dataset.adStatus === "resize-hidden"
-      ) {
-        containerEl.dataset.adStatus = "requested";
-      }
+      container.dataset.adDismissed = "true";
     }
   };
 
   // ==========================================
-  // START ADS ON PAGE LOAD
+  // START ON PAGE LOAD
   // ==========================================
 
   if (document.readyState === "loading") {
