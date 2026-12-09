@@ -223,11 +223,11 @@ function isStudentAssigned(student, classItem) {
       ]);
 
       const classes = classesSnapshot.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+        .map(d => ({ ...d.data(), id: d.id }))
         .filter(c => c.status === "active");
 
       const students = studentsSnapshot.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+        .map(d => ({ ...d.data(), id: d.id }))
         .sort((a, b) => getStudentName(a).localeCompare(getStudentName(b)));
 
       studentDirectory = students.map(s => ({
