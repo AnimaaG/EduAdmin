@@ -165,7 +165,7 @@ function renderClassCard(classItem) {
       <p class="class-description">${escapeHTML(description)}</p>
       <div class="class-info-grid">
         <div class="class-info-item"><span>Assigned Students</span><strong>${studentCount}</strong></div>
-        <div class="class-info-item"><span>Scheduled Sessions</span><strong>${getClassSessions(classItem).length}</strong></div>
+        <div class="class-info-item"><span>Scheduled Lectures</span><strong>${getClassSessions(classItem).length}</strong></div>
         <div class="class-info-item"><span>Class Status</span><strong>${active ? "Active" : "Inactive"}</strong></div>
         <div class="class-info-item"><span>Created</span><strong>${escapeHTML(formatCreatedDate(classItem.createdAt))}</strong></div>
       </div>
