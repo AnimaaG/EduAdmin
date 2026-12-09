@@ -9,12 +9,11 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  flex-shrink: 1 !important;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
-  clear: none;
   box-sizing: border-box;
+  clear: none;
 }
 
 .edu-ad-slot:empty:not([data-ad-measuring]),
@@ -29,13 +28,13 @@
 .edu-ad-fitted {
   width: fit-content;
   max-width: 100%;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   padding: 0;
   margin: 0;
   background: transparent;
 }
 
-/* STANDARD BANNER CONTENT */
+/* STANDARD BANNER */
 
 .edu-ad-banner-content {
   flex: 0 0 auto;
@@ -48,25 +47,29 @@
   border: 0;
 }
 
-/* NATIVE ADVERTISEMENTS */
+/* NATIVE ADVERTISEMENT */
 
+.edu-ad-slot[data-ad-format="native"],
 .edu-ad-slot[data-ad-type="native"] {
   width: 100%;
+  min-width: 0;
   contain: inline-size;
 }
 
+.edu-ad-slot[data-ad-format="native"] > div,
 .edu-ad-slot[data-ad-type="native"] > div {
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
-/* HEADER BANNER — 320x50 */
+/* HEADER ADVERTISEMENT */
 
 .edu-ad-header {
   width: 320px;
   max-width: 100%;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   margin: 0 auto;
   padding: 0;
 }
@@ -92,7 +95,7 @@
 }
 
 .edu-ad-top-row .edu-ad-right {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   margin-left: auto;
 }
 
@@ -119,7 +122,7 @@
   margin-left: auto;
 }
 
-/* GENERAL PURPOSE AD PLACEMENTS */
+/* GENERAL ADVERTISEMENT PLACEMENTS */
 
 .edu-ad-center {
   margin: 12px auto;
@@ -145,8 +148,8 @@
   align-items: center;
   gap: 16px;
   width: 100%;
-  max-width: 100%;
   min-width: 0;
+  max-width: 100%;
   box-sizing: border-box;
 }
 
@@ -163,36 +166,84 @@
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
-/* ==========================================================
-   DASHBOARD AND HEADER PROTECTION
-   ========================================================== */
+/* DASHBOARD PROTECTION */
 
 .dashboard-main {
   min-width: 0;
 }
 
-.dashboard-topbar > :not(.edu-ad-slot),
-.header-inner > :not(.edu-ad-slot) {
-  min-width: 0;
-}
-
-/* Prevent advertisements from squeezing the sidebar button */
-
-.dashboard-topbar .sidebar-toggle,
-.dashboard-topbar .topbar-left .sidebar-toggle {
+.dashboard-topbar .sidebar-toggle {
   flex-shrink: 0;
 }
 
-/* Allow header items to wrap when space is insufficient */
-
 .dashboard-topbar:has(> .edu-ad-slot),
-.header-inner:has(> .edu-ad-slot) {
+.header-inner:has(> .edu-ad-slot),
+.main-header:has(> .edu-ad-slot) {
   flex-wrap: wrap;
 }
 
 /* ==========================================================
-   TABLET RESPONSIVENESS
+   MOBILE ADVERTISEMENT ZONES
    ========================================================== */
+
+.edu-ad-mobile-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  clear: both;
+}
+
+.edu-ad-mobile-zone:empty,
+.edu-ad-mobile-zone:not(
+  :has(> .edu-ad-slot:not([hidden]))
+) {
+  display: none;
+}
+
+.edu-ad-mobile-zone > .edu-ad-slot {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  transform: none !important;
+  box-sizing: border-box;
+}
+
+.edu-ad-mobile-zone
+.edu-ad-slot[data-ad-format="native"] {
+  width: 100% !important;
+}
+
+.edu-ad-mobile-top {
+  margin-bottom: 8px;
+}
+
+.edu-ad-mobile-bottom {
+  margin-top: 8px;
+}
+
+/* EMPTY ORIGINAL AD ROWS */
+
+.edu-ad-top-row:not(:has(.edu-ad-slot)),
+.edu-ad-bottom-row:not(:has(.edu-ad-slot)),
+.edu-ad-stack:not(:has(.edu-ad-slot)) {
+  display: none;
+}
+
+/* TABLET RESPONSIVENESS */
 
 @media (max-width: 1100px) {
 
@@ -211,23 +262,9 @@
   }
 }
 
-/* ==========================================================
-   MOBILE AND TABLET HEADER PROTECTION
-   ========================================================== */
+/* MOBILE RESPONSIVENESS */
 
 @media (max-width: 850px) {
-
-  .main-header .edu-ad-header,
-  .dashboard-topbar .edu-ad-header {
-    display: none !important;
-  }
-}
-
-/* ==========================================================
-   MOBILE RESPONSIVENESS
-   ========================================================== */
-
-@media (max-width: 767px) {
 
   .login-intro,
   .login-card,
@@ -238,12 +275,13 @@
     box-sizing: border-box;
   }
 
-  .edu-ad-top-row {
+  .edu-ad-top-row,
+  .edu-ad-bottom-row {
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    margin: 6px auto 8px;
-    padding: 0 12px;
+    gap: 12px;
+    max-width: 100%;
+    padding: 0 4px;
   }
 
   .edu-ad-top-row .edu-ad-left {
@@ -251,24 +289,20 @@
     max-width: 100%;
   }
 
-  .edu-ad-top-row .edu-ad-right {
-    margin-inline: auto;
-  }
-
-  .edu-ad-bottom-row {
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    margin: 10px auto 14px;
-    padding: 0 12px;
-  }
-
+  .edu-ad-top-row .edu-ad-right,
   .edu-ad-bottom-row .edu-ad-bottom-left,
   .edu-ad-bottom-row .edu-ad-bottom-right {
-    margin: 0;
+    margin: 0 auto;
   }
 
-  .edu-ad-bottom-row > .edu-ad-slot {
-    margin-inline: auto;
+  .edu-ad-mobile-zone {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 4px;
   }
 }
+
+/*
+  No blanket mobile advertisement hiding.
+  Advertisements are relocated by web-ads.js.
+*/
