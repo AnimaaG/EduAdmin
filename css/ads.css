@@ -1,26 +1,29 @@
 /* ==========================================================
-   EduAdmin — Centralized Web Advertisement Styles
+   EduAdmin — Centralized Responsive Advertisement Styles
    ========================================================== */
 
-
-/* ==========================================================
-   COMMON AD SLOT
-   ========================================================== */
+/* COMMON AD SLOT */
 
 .edu-ad-slot {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
-  max-width: 100%;
-  min-width: 0;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex-shrink: 1 !important;
   overflow: hidden;
   clear: none;
   box-sizing: border-box;
 }
 
-.edu-ad-slot:empty,
+.edu-ad-slot:empty:not([data-ad-measuring]),
 .edu-ad-slot[hidden] {
   display: none !important;
+}
+
+.edu-ad-slot[data-ad-measuring] {
+  visibility: hidden;
 }
 
 .edu-ad-fitted {
@@ -32,8 +35,10 @@
   background: transparent;
 }
 
+/* STANDARD BANNER CONTENT */
+
 .edu-ad-banner-content {
-  flex-shrink: 0;
+  flex: 0 0 auto;
   max-width: 100%;
   overflow: hidden;
 }
@@ -43,10 +48,20 @@
   border: 0;
 }
 
+/* NATIVE ADVERTISEMENTS */
 
-/* ==========================================================
-   HEADER BANNER — 320x50
-   ========================================================== */
+.edu-ad-slot[data-ad-type="native"] {
+  width: 100%;
+  contain: inline-size;
+}
+
+.edu-ad-slot[data-ad-type="native"] > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* HEADER BANNER — 320x50 */
 
 .edu-ad-header {
   width: 320px;
@@ -56,16 +71,14 @@
   padding: 0;
 }
 
-
-/* ==========================================================
-   MIDDLE ROW — NATIVE + 728x90
-   ========================================================== */
+/* TOP ADVERTISEMENT ROW */
 
 .edu-ad-top-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   max-width: 1200px;
   margin: 6px auto;
   padding: 0 16px;
@@ -83,10 +96,7 @@
   margin-left: auto;
 }
 
-
-/* ==========================================================
-   BOTTOM ROW — 300x250 + 468x60
-   ========================================================== */
+/* BOTTOM ADVERTISEMENT ROW */
 
 .edu-ad-bottom-row {
   display: flex;
@@ -94,6 +104,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 14px;
+  min-width: 0;
   max-width: 1200px;
   margin: 12px auto 16px;
   padding: 0 16px;
@@ -108,10 +119,7 @@
   margin-left: auto;
 }
 
-
-/* ==========================================================
-   GENERAL PURPOSE AD PLACEMENTS
-   ========================================================== */
+/* GENERAL PURPOSE AD PLACEMENTS */
 
 .edu-ad-center {
   margin: 12px auto;
@@ -137,13 +145,12 @@
   align-items: center;
   gap: 16px;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
-
-/* ==========================================================
-   LOADING SCREEN AD BOX
-   ========================================================== */
+/* LOADING SCREEN ADVERTISEMENT */
 
 .edu-ad-loading-box {
   width: fit-content;
@@ -156,6 +163,32 @@
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
+/* ==========================================================
+   DASHBOARD AND HEADER PROTECTION
+   ========================================================== */
+
+.dashboard-main {
+  min-width: 0;
+}
+
+.dashboard-topbar > :not(.edu-ad-slot),
+.header-inner > :not(.edu-ad-slot) {
+  min-width: 0;
+}
+
+/* Prevent advertisements from squeezing the sidebar button */
+
+.dashboard-topbar .sidebar-toggle,
+.dashboard-topbar .topbar-left .sidebar-toggle {
+  flex-shrink: 0;
+}
+
+/* Allow header items to wrap when space is insufficient */
+
+.dashboard-topbar:has(> .edu-ad-slot),
+.header-inner:has(> .edu-ad-slot) {
+  flex-wrap: wrap;
+}
 
 /* ==========================================================
    TABLET RESPONSIVENESS
@@ -178,24 +211,32 @@
   }
 }
 
-
 /* ==========================================================
-   HEADER RESPONSIVENESS
+   MOBILE AND TABLET HEADER PROTECTION
    ========================================================== */
 
 @media (max-width: 850px) {
 
-  .main-header .edu-ad-header {
+  .main-header .edu-ad-header,
+  .dashboard-topbar .edu-ad-header {
     display: none !important;
   }
 }
-
 
 /* ==========================================================
    MOBILE RESPONSIVENESS
    ========================================================== */
 
 @media (max-width: 767px) {
+
+  .login-intro,
+  .login-card,
+  .register-card,
+  .dashboard-content {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
 
   .edu-ad-top-row {
     flex-direction: column;
@@ -211,7 +252,7 @@
   }
 
   .edu-ad-top-row .edu-ad-right {
-    margin-left: 0;
+    margin-inline: auto;
   }
 
   .edu-ad-bottom-row {
@@ -225,5 +266,9 @@
   .edu-ad-bottom-row .edu-ad-bottom-left,
   .edu-ad-bottom-row .edu-ad-bottom-right {
     margin: 0;
+  }
+
+  .edu-ad-bottom-row > .edu-ad-slot {
+    margin-inline: auto;
   }
 }
