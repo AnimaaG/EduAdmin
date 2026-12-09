@@ -161,22 +161,24 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  function isStudentAssigned(student, classItem) {
-    const studentClassIds = new Set();
-    if (student.classId) studentClassIds.add(String(student.classId));
-    if (student.assignedClassId) studentClassIds.add(String(student.assignedClassId));
-    if (Array.isArray(student.classIds)) student.classIds.forEach(id => studentClassIds.add(String(id)));
+function isStudentAssigned(student, classItem) {
+  const studentClassIds = new Set([
+    student.classId,
+    student.assignedClassId,
+    ...(Array.isArray(student.classIds)
+      ? student.classIds : []),
+    ...(Array.isArray(student.assignedClassIds)
+      ? student.assignedClassIds : [])
+  ].filter(Boolean).map(String));
 
-    const classIdStr = String(classItem.id);
-    const classNameStr = String(classItem.className || classItem.name || "").trim().toLowerCase();
-    const studentClassName = String(student.className || student.class || "").trim().toLowerCase();
-
-    return (
-      studentClassIds.has(classIdStr) ||
-      (Array.isArray(classItem.studentIds) && classItem.studentIds.includes(student.id)) ||
-      (studentClassName && classNameStr && studentClassName === classNameStr)
-    );
-  }
+  return (
+    studentClassIds.has(String(classItem.id)) ||
+    (
+      Array.isArray(classItem.studentIds) &&
+      classItem.studentIds.includes(student.id)
+    )
+  );
+}
 
   function hasClassOnDate(classItem, dateStr) {
     const subjects = Array.isArray(classItem.subjects) ? classItem.subjects : [];
@@ -246,8 +248,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const classResults = scheduledClasses.map(cls => {
-        const assigned = students.filter(s => isStudentAssigned(s, cls));
-        const targetStudents = assigned.length ? assigned : students;
+        const targetStudents = students.filter(
+            s => isStudentAssigned(s, cls)
+          );
         const classRecMap = new Map();
         dayRecords
           .filter(r => r.classId === cls.id)
@@ -330,7 +333,15 @@ document.addEventListener("DOMContentLoaded", () => {
                   <th>Original / Updated History</th>
                 </tr>
               </thead>
-              <tbody>${rows}</tbody>
+              <tbody>
+              ${rows || `
+                <tr>
+                  <td colspan="6" style="text-align:center; padding:24px;">
+                    No students assigned to this class.
+                  </td>
+                </tr>
+              `}
+            </tbody>
             </table>
           </div>
         </section>
