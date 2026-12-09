@@ -125,6 +125,141 @@
         padding: 17px;
       }
     }
+    /* ==========================================
+   STUDENT MANAGEMENT - MOBILE FIX
+========================================== */
+
+@media (max-width: 768px) {
+
+    #approved-students-section {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 14px !important;
+        box-sizing: border-box;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    /* Academy directory heading */
+
+    #approved-students-section .students-panel-header {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+    }
+
+    #approved-students-section .students-panel-header h2 {
+        font-size: 21px !important;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    #approved-students-section .students-panel-header p {
+        font-size: 12px !important;
+        line-height: 1.6;
+    }
+
+    /* Total student count */
+
+    #approved-students-section .students-total {
+        width: 100% !important;
+        min-width: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 10px;
+        padding: 12px !important;
+        box-sizing: border-box;
+    }
+
+    /* Summary cards - 2 columns */
+
+    #approved-students-section .students-summary {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+
+    #approved-students-section .student-summary-card {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        min-width: 0 !important;
+        padding: 12px !important;
+        gap: 8px !important;
+        box-sizing: border-box;
+    }
+
+    #approved-students-section .student-summary-card small {
+        font-size: 11px !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
+    #approved-students-section .student-summary-card strong {
+        font-size: 22px !important;
+    }
+
+    #approved-students-section .student-summary-icon {
+        width: 32px !important;
+        height: 32px !important;
+        flex-shrink: 0;
+    }
+
+    /* Registered students and search */
+
+    #approved-students-section .students-toolbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+
+    #approved-students-section .students-toolbar h3 {
+        font-size: 17px !important;
+    }
+
+    #approved-students-section .students-toolbar p {
+        font-size: 12px !important;
+        line-height: 1.5;
+    }
+
+    #approved-student-search {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        min-height: 44px;
+        box-sizing: border-box;
+        font-size: 14px !important;
+    }
+
+    /* Student table - horizontal scrolling */
+
+    #approved-students-section div:has(> .students-table) {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #approved-students-section .students-table {
+        display: table !important;
+        width: 100% !important;
+        min-width: 950px !important;
+        max-width: none !important;
+        table-layout: auto !important;
+    }
+
+    #approved-students-section .students-table th,
+    #approved-students-section .students-table td {
+        padding: 12px !important;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+}
   </style>
 
   <script src="../../js/main.js" defer></script>
