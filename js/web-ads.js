@@ -1,5 +1,5 @@
 /**
- * EduAdmin — Centralized Web Ads Controller
+ * EduAdmin — Centralized Responsive Web Ads Controller
  * Adsterra: 7 unique ad units
  * No automatic ad refresh or rotation.
  */
@@ -87,6 +87,7 @@
   // ==========================================
 
   const AD_TYPES = {
+
     "native": "native",
 
     "header-banner-320": "banner320",
@@ -150,6 +151,7 @@
     invokeScript.src = cfg.src;
 
     const finishItem = () => {
+
       setTimeout(() => {
         isProcessingQueue = false;
         processNextBanner();
@@ -237,8 +239,108 @@
     }
 
     // Future formats can be added here.
-    // Example: Smart Links or other supported formats.
   };
+
+  // ==========================================
+  // RESPONSIVE WIDTH CALCULATION
+  // ==========================================
+
+  function horizontalExtras(el) {
+
+    const style = getComputedStyle(el);
+
+    return [
+      "paddingLeft",
+      "paddingRight",
+      "borderLeftWidth",
+      "borderRightWidth"
+    ].reduce((sum, key) => {
+      return sum + (parseFloat(style[key]) || 0);
+    }, 0);
+  }
+
+  function slotFits(slot, cfg) {
+
+    // Do not load advertisements hidden by CSS.
+
+    if (!slot.getClientRects().length) {
+      return false;
+    }
+
+    const rect = slot.getBoundingClientRect();
+
+    const width =
+      rect.width - horizontalExtras(slot);
+
+    const viewport =
+      document.documentElement.clientWidth;
+
+    // Prevent advertisements extending outside the screen.
+
+    if (
+      width <= 0 ||
+      rect.left < -1 ||
+      rect.right > viewport + 1
+    ) {
+      return false;
+    }
+
+    // Standard banners must fit their original dimensions.
+
+    return (
+      cfg.type !== "banner" ||
+      width >= cfg.width - 0.5
+    );
+  }
+
+  // ==========================================
+  // SCREEN RESIZE AND ORIENTATION HANDLING
+  // ==========================================
+
+  function checkRenderedAds() {
+
+    document
+      .querySelectorAll(
+        '.edu-ad-slot[data-ad-rendered="true"]'
+      )
+      .forEach(slot => {
+
+        if (
+          slot.dataset.adStatus === "error" ||
+          (
+            slot.hidden &&
+            slot.dataset.adStatus !== "resize-hidden"
+          )
+        ) {
+          return;
+        }
+
+        const cfg =
+          AD_CONFIG[AD_TYPES[slot.dataset.adType]];
+
+        if (!cfg) return;
+
+        slot.hidden = false;
+
+        if (!slotFits(slot, cfg)) {
+
+          slot.hidden = true;
+          slot.dataset.adStatus = "resize-hidden";
+
+        } else if (
+          slot.dataset.adStatus === "resize-hidden"
+        ) {
+
+          slot.dataset.adStatus = "requested";
+        }
+      });
+  }
+
+  window.addEventListener(
+    "resize",
+    checkRenderedAds,
+    { passive: true }
+  );
 
   // ==========================================
   // RENDER AD SLOT
@@ -255,48 +357,58 @@
     }
 
     const adType = slotEl.dataset.adType;
+
     const configName = AD_TYPES[adType];
+
     const cfg = AD_CONFIG[configName];
 
     if (!cfg) {
-      console.warn("EduAdmin Ads: Unknown ad type:", adType);
+
+      console.warn(
+        "EduAdmin Ads: Unknown ad type:",
+        adType
+      );
+
       return;
     }
 
     const handler = AD_HANDLERS[cfg.type];
 
     if (!handler) {
-      console.warn("EduAdmin Ads: Unsupported format:", cfg.type);
+
+      console.warn(
+        "EduAdmin Ads: Unsupported format:",
+        cfg.type
+      );
+
       return;
     }
 
-    // Do not request advertisements hidden by CSS.
-
-    if (slotEl.getClientRects().length === 0 &&
-        getComputedStyle(slotEl).display !== "none") {
-      return;
-    }
-
-    // Avoid loading banners that cannot fit the screen.
+    // Measure the actual advertisement slot.
 
     if (cfg.type === "banner") {
 
-      const parent = slotEl.parentElement;
+      slotEl.style.width =
+        `${cfg.width + horizontalExtras(slotEl)}px`;
+    }
 
-      if (parent) {
+    // Temporarily measure the empty slot without showing it.
 
-        const style = getComputedStyle(parent);
+    slotEl.dataset.adMeasuring = "true";
 
-        const availableWidth =
-          parent.clientWidth -
-          parseFloat(style.paddingLeft || 0) -
-          parseFloat(style.paddingRight || 0);
+    const fits = slotFits(slotEl, cfg);
 
-        if (availableWidth < cfg.width) {
-          slotEl.hidden = true;
-          return;
-        }
-      }
+    delete slotEl.dataset.adMeasuring;
+
+    // Skip advertisements that cannot fit.
+
+    if (!fits) {
+
+      slotEl.hidden = true;
+
+      slotEl.dataset.adStatus = "insufficient-space";
+
+      return;
     }
 
     const uniqueId = cfg.key || cfg.containerId;
@@ -321,7 +433,10 @@
     slotEl.dataset.adRendered = "true";
     slotEl.dataset.adStatus = "requested";
 
-    slotEl.setAttribute("aria-label", "Advertisement");
+    slotEl.setAttribute(
+      "aria-label",
+      "Advertisement"
+    );
 
     handler(slotEl, cfg);
   }
@@ -351,8 +466,10 @@
 
       if (!containerEl || isNativeWrapper) return;
 
-      if (containerEl.dataset.adStatus === "duplicate" ||
-          containerEl.dataset.adStatus === "error") {
+      if (
+        containerEl.dataset.adStatus === "duplicate" ||
+        containerEl.dataset.adStatus === "error"
+      ) {
         return;
       }
 
@@ -363,11 +480,17 @@
         "edu-ad-loading-box"
       );
 
-      if (containerEl.dataset.adRendered !== "true") {
+      if (
+        containerEl.dataset.adRendered !== "true"
+      ) {
 
         containerEl.dataset.adType = "bottom-left-300";
 
         renderSlot(containerEl);
+
+      } else {
+
+        checkRenderedAds();
       }
     },
 
@@ -376,6 +499,14 @@
       if (!containerEl) return;
 
       containerEl.hidden = true;
+
+      // Prevent resizing from reopening a dismissed loading ad.
+
+      if (
+        containerEl.dataset.adStatus === "resize-hidden"
+      ) {
+        containerEl.dataset.adStatus = "requested";
+      }
     }
   };
 
