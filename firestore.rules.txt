@@ -76,7 +76,11 @@ service cloud.firestore {
         || isAcademyStudent(resource.data.academyId);
 
       // Teacher in the academy can create study materials for their academy
-      allow create: if isAcademyTeacher(request.resource.data.academyId)
+      allow create: if (
+          isAcademyTeacher(request.resource.data.academyId)
+          ||
+          isAcademyAdmin(request.resource.data.academyId)
+        )
         && request.resource.data.uploadedBy == request.auth.uid
         && request.resource.data.classId is string
         && request.resource.data.subject is string

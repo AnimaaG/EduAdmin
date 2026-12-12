@@ -41,13 +41,41 @@
     <section class="register-card" aria-labelledby="register-title">
 
       <div class="auth-heading">
-        <p class="eyebrow">Get started</p>
-        <h1 id="register-title">Create your account</h1>
-        <p>
-          Register a new academy or join an existing academy
-          to get started with EduAdmin.
+
+    <div style="display: flex; flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: center; gap: 8px;
+                margin-bottom: 12px;">
+
+        <p class="eyebrow" style="margin: 0;">
+            Get started
         </p>
-      </div>
+
+        <div style="display: flex; flex-wrap: wrap;
+                    align-items: center; gap: 8px;
+                    font-size: 13px;">
+
+            <a href="privacy.html" target="_blank" rel="noopener noreferrer">
+                Privacy Policy
+            </a>
+
+            <span>|</span>
+
+            <a href="terms.html" target="_blank" rel="noopener noreferrer">
+                Terms and Conditions
+            </a>
+
+        </div>
+    </div>
+
+    <h1 id="register-title">Create your account</h1>
+
+    <p>
+        Register a new academy or join an existing academy
+        to get started with EduAdmin.
+    </p>
+
+</div>
 
       <div
         id="register-message"
@@ -256,7 +284,11 @@
               name="terms"
               required
             >
-            I confirm that the information provided is correct.
+          I have read and agree to the
+          <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          and
+          <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>
+          of EduAdmin.
           </label>
         </div>
 

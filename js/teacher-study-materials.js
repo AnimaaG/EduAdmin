@@ -236,12 +236,26 @@ function renderInlinePreview(rawUrl) {
 }
 
 function getSubjectsForClass(classItem) {
-  if (!classItem) return ["General"];
-  const subs = Array.isArray(classItem.subjects)
-    ? classItem.subjects.map(s => s.subjectName || s.name).filter(Boolean)
+  if (!classItem || !auth.currentUser) return [];
+
+  const uid = auth.currentUser.uid;
+
+  const subjects = Array.isArray(classItem.subjects)
+    ? classItem.subjects
+        .filter(s => s && s.teacherId === uid)
+        .map(s => s.subjectName || s.name)
+        .filter(Boolean)
     : [];
-  if (subs.length) return [...new Set(subs)];
-  return classItem.subject ? [classItem.subject] : ["General"];
+
+  if (subjects.length) {
+    return [...new Set(subjects)];
+  }
+
+  if (classItem.teacherId === uid && classItem.subject) {
+    return [classItem.subject];
+  }
+
+  return [];
 }
 
 function populateClassDropdowns() {
@@ -309,28 +323,77 @@ function renderViewList() {
 }
 
 function renderCleanList() {
-  if (!materials.length) {
-    cleanTbody.innerHTML = '<tr><td colspan="5" class="empty-state">No materials to manage.</td></tr>';
-    return;
-  }
 
-  cleanTbody.innerHTML = materials.map(item => {
-    const openHref = item.viewUrl || item.videoUrl || item.previewUrl || "#";
-    return `
+  const ownMaterials = materials.filter(
+    item => item.uploadedBy === auth.currentUser?.uid
+  );
+
+  if (!ownMaterials.length) {
+
+    cleanTbody.innerHTML = `
       <tr>
-        <td><strong>${escapeHTML(item.title)}</strong></td>
-        <td>${escapeHTML(item.className || "—")} · ${escapeHTML(item.subject || "—")}</td>
-        <td>${escapeHTML(item.sourceType === "drive-file" ? "Google Drive" : "Video Link")}</td>
-        <td>
-          <a href="${escapeHTML(openHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
-            Open Link
-          </a>
-        </td>
-        <td>
-          <button type="button" class="btn btn-secondary" data-delete-id="${escapeHTML(item.id)}">Delete</button>
+        <td colspan="5" class="empty-state">
+          No personally uploaded materials to manage.
         </td>
       </tr>
     `;
+
+    return;
+  }
+
+  cleanTbody.innerHTML = ownMaterials.map(item => {
+
+    const openHref =
+      item.viewUrl ||
+      item.videoUrl ||
+      item.previewUrl ||
+      "#";
+
+    return `
+      <tr>
+
+        <td>
+          <strong>${escapeHTML(item.title)}</strong>
+        </td>
+
+        <td>
+          ${escapeHTML(item.className || "—")}
+          ·
+          ${escapeHTML(item.subject || "—")}
+        </td>
+
+        <td>
+          ${escapeHTML(
+            item.sourceType === "drive-file"
+              ? "Google Drive"
+              : "Video Link"
+          )}
+        </td>
+
+        <td>
+          <a
+            href="${escapeHTML(openHref)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary"
+          >
+            Open Link
+          </a>
+        </td>
+
+        <td>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-delete-id="${escapeHTML(item.id)}"
+          >
+            Delete
+          </button>
+        </td>
+
+      </tr>
+    `;
+
   }).join("");
 }
 
@@ -363,27 +426,71 @@ function openMaterialViewer(item) {
 }
 
 async function loadMaterials() {
+
   if (!teacherProfile?.academyId || !auth.currentUser) return;
+
+  const uid = auth.currentUser.uid;
 
   const snap = await getDocs(query(
     collection(db, "studyMaterials"),
-    where("academyId", "==", teacherProfile.academyId),
-    where("uploadedBy", "==", auth.currentUser.uid)
+    where("academyId", "==", teacherProfile.academyId)
   ));
 
   materials = snap.docs.map(d => {
+
     const data = d.data();
-    const createdDate = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+
+    const createdDate = data.createdAt?.toDate
+      ? data.createdAt.toDate()
+      : null;
+
     return {
-      id: d.id,
       ...data,
+      id: d.id,
+
       createdAtDate: createdDate
-        ? createdDate.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-        : "—"
+        ? createdDate.toLocaleDateString(undefined, {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+          })
+        : "—",
+
+      createdAtMillis: createdDate
+        ? createdDate.getTime()
+        : 0
     };
+
+  }).filter(item => {
+
+    // Always allow teachers to view their own uploads.
+    if (item.uploadedBy === uid) {
+      return true;
+    }
+
+    // Check whether the class is assigned to this teacher.
+    const assignedClass = assignedClasses.find(
+      c => c.id === item.classId
+    );
+
+    if (!assignedClass) {
+      return false;
+    }
+
+    // Check whether the subject is assigned to this teacher.
+    const assignedSubjects = getSubjectsForClass(assignedClass);
+
+    return assignedSubjects.includes(item.subject);
+
   });
 
+  // Display latest materials first.
+  materials.sort(
+    (a, b) => b.createdAtMillis - a.createdAtMillis
+  );
+
   statMaterialsCount.textContent = String(materials.length);
+
   renderViewList();
   renderCleanList();
 }
@@ -562,6 +669,14 @@ cleanTbody?.addEventListener("click", async event => {
   if (!btn) return;
   const item = materials.find(m => m.id === btn.dataset.deleteId);
   if (!item) return;
+
+if (item.uploadedBy !== auth.currentUser?.uid) {
+  showMessage(
+    "You can only delete materials uploaded by you.",
+    "error"
+  );
+  return;
+}
 
   btn.disabled = true;
   try {
