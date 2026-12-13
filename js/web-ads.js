@@ -283,6 +283,10 @@
       return "top";
     }
 
+    if (slot.dataset.adMobilePosition === "middle") {
+      return "middle";
+    }
+
     if (slot.dataset.adMobilePosition === "bottom") {
       return "bottom";
     }
@@ -483,7 +487,16 @@
       slot.style.removeProperty("bottom");
       slot.style.removeProperty("transform");
 
-      if (position === "top") {
+      if (position === "middle") {
+
+        const middleZone = slot.parentElement;
+
+        middleZone.classList.add(
+          "edu-ad-mobile-zone",
+          "edu-ad-mobile-middle"
+        );
+
+      } else if (position === "top") {
 
         topZone.appendChild(slot);
 
