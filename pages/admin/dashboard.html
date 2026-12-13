@@ -1074,19 +1074,94 @@
       letter-spacing: -.01em;
     }
 
-    @media (max-width: 760px) {
-      .ui-provisional-card {
-        align-items: flex-start;
-        flex-direction: column;
-        padding: 15px;
-      }
+@media (max-width: 850px) {
 
-      .ui-provisional-timer {
-        width: 100%;
-        text-align: center;
-        box-sizing: border-box;
-      }
-    }
+  .dashboard-topbar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    height: auto !important;
+    padding: 14px !important;
+  }
+
+  .dashboard-topbar .topbar-left {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    position: static !important;
+  }
+
+  .dashboard-topbar .sidebar-toggle {
+    position: relative !important;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  .dashboard-topbar #provisional-status-banner {
+    order: 10;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    margin: 0 !important;
+    position: static !important;
+    box-sizing: border-box;
+  }
+
+  .ui-provisional-card {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 12px;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+
+  .ui-provisional-content {
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ui-provisional-content > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ui-provisional-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .ui-provisional-title {
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  .ui-provisional-desc {
+    display: block !important;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  .ui-provisional-timer {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 12px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+}
 
   </style>
 </head>
