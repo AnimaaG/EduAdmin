@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manage academy teacher records in EduAdmin.">
+  <title>Teachers | EduAdmin</title>
+
+  <link rel="stylesheet" href="../../css/app.css">
+  <link rel="stylesheet" href="../../css/ads.css">
+  <script src="../../js/web-ads.js" defer></script>
+
+  <script src="../../js/main.js" defer></script>
+  <script src="../../js/navigation.js" defer></script>
+  <script src="../../js/admin-sidebar.js" defer></script>
+  <script type="module" src="../../js/admin-teachers.js"></script>
+  <script type="module" src="../../js/account-menu.js"></script>
+  <script type="module" src="../../js/admin-registration-requests.js"></script>
+  <style>
+    /* =========================================================
+       Structured Tabular Grid Styling (Timetable Style)
+       ========================================================= */
+
+    .teachers-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .teachers-table {
+      width: 100%;
+      min-width: 950px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .teachers-table th, 
+    .teachers-table td {
+      border: 1px solid var(--border-color, #e5e7eb);
+      vertical-align: middle;
+      padding: 12px 16px;
+    }
+
+    .teachers-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .teachers-table td {
+      color: #334155;
+      font-size: 13px;
+    }
+
+    .teachers-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    /* Teacher Identity Column */
+    .teacher-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .teacher-avatar {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .teacher-identity-text strong {
+      display: block;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .teacher-identity-text span {
+      display: block;
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    /* Chips for Classes & Subjects */
+    .teacher-chip {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+      margin: 2px 2px 2px 0;
+    }
+
+    .class-chip {
+      border: 1px solid #bae6fd;
+      background: #f0f9ff;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+    .subject-chip {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+    }
+
+    /* Status Badges */
+    .teacher-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-active {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-active .status-dot {
+      background: #22c55e;
+    }
+
+    .status-inactive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .status-inactive .status-dot {
+      background: #ef4444;
+    }
+
+    /* Empty State */
+    .teachers-empty {
+      padding: 40px !important;
+      text-align: center;
+      color: #64748b !important;
+    }
+
+    .teachers-empty h3 {
+      margin: 0 0 4px;
+      color: #0f172a;
+      font-size: 15px;
+    }
+
+    .teachers-empty p {
+      margin: 0;
+      color: #64748b;
+      font-size: 12px;
+    }
+</style>
+</head>
+
+<body>
+  <div class="dashboard-layout">
+    <div id="admin-sidebar-mount"></div>
+
+    <main class="dashboard-main">
+      <header class="dashboard-topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="sidebar-toggle"
+            id="sidebar-toggle"
+            aria-label="Open navigation menu"
+            aria-controls="admin-sidebar"
+            aria-expanded="false"
+          >☰</button>
+
+          <div>
+            <h1>Teachers</h1>
+            <p>Manage teacher profiles and assignments.</p>
+          </div>
+        </div>
+
+        <div class="edu-ad-slot edu-ad-fitted edu-ad-header"
+          data-ad-type="header-banner-320"
+          data-ad-mobile-position="top"
+          aria-label="Advertisement">
+      </div>
+
+        <div class="topbar-actions">
+          <div id="account-menu-mount"></div>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        <section class="page-container" style="padding: 0;">
+          
+          <div id="teachers-message" class="message info" role="status" hidden style="margin-bottom: 20px;"></div>
+
+          <section class="teachers-panel">
+            <div class="teachers-panel-header">
+              <div>
+                <span class="teachers-eyebrow">ACADEMY FACULTY</span>
+                <h2>Teacher management</h2>
+                <p>Maintain teacher details, contact information, and subjects.</p>
+              </div>
+              <div class="teachers-total">
+                <span id="teachers-total-count">0</span>
+                <small>Teachers</small>
+              </div>
+            </div>
+
+            <div class="teachers-toolbar">
+              <div>
+                <h3>Active teachers</h3>
+                <p>Search teachers by name, email, phone, or subject.</p>
+              </div>
+              <input
+                type="search"
+                id="teacher-search"
+                placeholder="Search teachers..."
+                aria-label="Search teachers"
+                disabled
+              >
+            </div>
+
+<div class="teachers-table-wrap">
+              <table class="teachers-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Teacher</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">Classes</th>
+                    <th scope="col">Subjects</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="teachers-table-body">
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <h3>Loading teacher records...</h3>
+                        <p>Please wait while we retrieve teachers.</p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </section>
+      </div>
+
+      <!-- Bottom Native Advertisement -->
+    <div class="edu-ad-slot edu-ad-center"
+        data-ad-type="native"
+        data-ad-mobile-position="bottom"
+        aria-label="Advertisement"
+        style="width: 100%; margin: 20px auto;">
+    </div>
+
+      <footer class="dashboard-footer">
+        <span>EduAdmin</span>
+        <span>Teacher management</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+</body>
+</html>

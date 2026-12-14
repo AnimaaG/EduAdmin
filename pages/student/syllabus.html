@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>My Syllabus | EduAdmin</title>
+
+  <link rel="stylesheet" href="../../css/app.css">
+
+  <style>
+
+    .student-syllabus-page {
+      display: grid;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .student-syllabus-page * {
+      box-sizing: border-box;
+    }
+
+    .syllabus-panel {
+      background: #fff;
+      border: 1px solid #e1e7f0;
+      border-radius: 16px;
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .syllabus-panel h2 {
+      margin: 0 0 8px;
+      color: #17233c;
+      font-size: 20px;
+    }
+
+    .syllabus-description {
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 0 0 20px;
+    }
+
+    /* Overview cards */
+
+    .syllabus-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .syllabus-stat {
+      padding: 18px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+      min-width: 0;
+    }
+
+    .syllabus-stat p {
+      margin: 0 0 10px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .syllabus-stat h3 {
+      margin: 0;
+      font-size: 30px;
+      color: #3730a3;
+    }
+
+    #syllabus-completed {
+      color: #15803d;
+    }
+
+    #syllabus-pending {
+      color: #b45309;
+    }
+
+    /* Progress bars */
+
+    .syllabus-progress {
+      display: block;
+      width: 100%;
+      height: 10px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      appearance: none;
+      background: #e2e8f0;
+      color: #4f46e5;
+    }
+
+    .syllabus-progress::-webkit-progress-bar {
+      background: #e2e8f0;
+      border-radius: 20px;
+    }
+
+    .syllabus-progress::-webkit-progress-value {
+      background: #4f46e5;
+      border-radius: 20px;
+      transition: width 250ms ease;
+    }
+
+    .syllabus-progress::-moz-progress-bar {
+      background: #4f46e5;
+      border-radius: 20px;
+    }
+
+    .syllabus-progress-text {
+      font-size: 12px;
+      color: #64748b;
+      margin: 10px 0 0;
+    }
+
+    /* Filters */
+
+    .syllabus-filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .syllabus-filter label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .syllabus-filter select {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid #dbe2ea;
+      border-radius: 9px;
+      background: #fff;
+      color: #334155;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    /* Assigned class */
+
+    #student-syllabus-list {
+      display: grid;
+      gap: 22px;
+    }
+
+    .syllabus-class-group {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .syllabus-class-header {
+      padding: 16px;
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      border-radius: 12px;
+    }
+
+    .syllabus-class-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: #3730a3;
+      overflow-wrap: anywhere;
+    }
+
+    .syllabus-class-header p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: #6366a1;
+    }
+
+    /* Subject cards */
+
+    .syllabus-subject-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      min-width: 0;
+      background: #fff;
+    }
+
+    .syllabus-subject-header {
+      padding: 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .syllabus-subject-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .syllabus-subject-heading > div {
+      min-width: 0;
+    }
+
+    .syllabus-subject-heading h4 {
+      margin: 0;
+      color: #17233c;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .syllabus-subject-heading p {
+      margin: 6px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .syllabus-subject-percentage {
+      font-size: 21px;
+      font-weight: 700;
+      color: #4338ca;
+      flex-shrink: 0;
+    }
+
+    /* Chapter list */
+
+    .syllabus-chapter-list {
+      padding: 0 18px;
+    }
+
+    .syllabus-chapter-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    .syllabus-chapter-row:last-child {
+      border-bottom: 0;
+    }
+
+    .syllabus-chapter-number {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .syllabus-chapter-name {
+      font-size: 14px;
+      color: #334155;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .syllabus-status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .syllabus-status.completed {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .syllabus-status.pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .syllabus-empty {
+      padding: 24px 16px;
+      color: #64748b;
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .syllabus-message {
+      padding: 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .syllabus-message.error {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .syllabus-message[hidden] {
+      display: none;
+    }
+
+    /* Tablet */
+
+    @media (max-width: 1050px) {
+
+      .syllabus-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+    }
+
+    /* Mobile */
+
+    @media (max-width: 768px) {
+
+      .student-syllabus-page {
+        gap: 16px;
+      }
+
+      .syllabus-panel {
+        padding: 15px;
+      }
+
+      .syllabus-stats {
+        gap: 10px;
+      }
+
+      .syllabus-stat {
+        padding: 14px;
+      }
+
+      .syllabus-stat h3 {
+        font-size: 25px;
+      }
+
+      .syllabus-filters {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .syllabus-subject-header {
+        padding: 14px;
+      }
+
+      .syllabus-chapter-list {
+        padding: 0 12px;
+      }
+
+      .syllabus-chapter-row {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 12px 0;
+      }
+
+      .syllabus-chapter-number {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+      }
+
+      .syllabus-chapter-name {
+        font-size: 12px;
+      }
+
+      .syllabus-status {
+        font-size: 10px;
+        padding: 5px 7px;
+      }
+
+    }
+
+    @media (max-width: 340px) {
+
+      .syllabus-chapter-row {
+        grid-template-columns: 24px minmax(0, 1fr);
+      }
+
+      .syllabus-status {
+        grid-column: 2;
+        justify-self: start;
+      }
+
+    }
+
+  </style>
+
+  <script src="../../js/main.js" defer></script>
+
+  <script src="../../js/navigation.js" defer></script>
+
+  <script src="../../js/student-sidebar.js" defer></script>
+
+  <script type="module"
+          src="../../js/account-menu.js"></script>
+
+  <script type="module"
+          src="../../js/student-syllabus.js"></script>
+
+</head>
+
+<body>
+
+  <div class="dashboard-layout">
+
+    <div id="student-sidebar-mount"></div>
+
+    <div class="sidebar-overlay"
+         id="sidebar-overlay"></div>
+
+    <main class="dashboard-main">
+
+      <header class="dashboard-topbar">
+
+        <div class="topbar-left">
+
+          <button type="button"
+                  class="sidebar-toggle"
+                  id="sidebar-toggle"
+                  aria-label="Open navigation menu"
+                  aria-controls="student-sidebar"
+                  aria-expanded="false">
+            ☰
+          </button>
+
+          <div>
+            <p class="eyebrow">STUDENT PORTAL</p>
+            <h1>My Syllabus</h1>
+          </div>
+
+        </div>
+
+      </header>
+
+      <div class="student-syllabus-page">
+
+        <!-- Loading and error message -->
+
+        <p id="student-syllabus-message"
+           class="syllabus-message"
+           role="status"
+           aria-live="polite">
+          Loading your syllabus...
+        </p>
+
+        <!-- My Syllabus Overview -->
+
+        <section class="syllabus-panel">
+
+          <h2>My Syllabus Overview</h2>
+
+          <p class="syllabus-description">
+            Track syllabus coverage across your assigned classes.
+          </p>
+
+          <div class="syllabus-stats">
+
+            <article class="syllabus-stat">
+              <p>Total Chapters</p>
+              <h3 id="syllabus-total">—</h3>
+            </article>
+
+            <article class="syllabus-stat">
+              <p>Completed Chapters</p>
+              <h3 id="syllabus-completed">—</h3>
+            </article>
+
+            <article class="syllabus-stat">
+              <p>Pending Chapters</p>
+              <h3 id="syllabus-pending">—</h3>
+            </article>
+
+            <article class="syllabus-stat">
+              <p>Overall Progress</p>
+              <h3 id="syllabus-percentage">—</h3>
+            </article>
+
+          </div>
+
+          <progress class="syllabus-progress"
+                    id="syllabus-overall-progress"
+                    max="100"
+                    value="0"
+                    aria-label="Overall syllabus progress">
+          </progress>
+
+          <p class="syllabus-progress-text"
+             id="syllabus-overall-detail">
+            Waiting for syllabus data...
+          </p>
+
+        </section>
+
+        <!-- Actual Assigned Class Syllabus -->
+
+        <section class="syllabus-panel">
+
+          <h2>My Assigned Class Syllabus</h2>
+
+          <p class="syllabus-description">
+            View your subject-wise chapters and their completion status.
+          </p>
+
+          <div class="syllabus-filters">
+
+            <div class="syllabus-filter">
+
+              <label for="syllabus-filter-class">
+                Assigned Class
+              </label>
+
+              <select id="syllabus-filter-class">
+                <option value="all">All assigned classes</option>
+              </select>
+
+            </div>
+
+            <div class="syllabus-filter">
+
+              <label for="syllabus-filter-subject">
+                Subject
+              </label>
+
+              <select id="syllabus-filter-subject">
+                <option value="all">All subjects</option>
+              </select>
+
+            </div>
+
+          </div>
+
+          <div id="student-syllabus-list"
+               aria-live="polite"
+               aria-busy="true">
+
+            <div class="syllabus-empty">
+              Loading assigned class syllabus...
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+
+    </main>
+
+  </div>
+
+</body>
+
+</html>
