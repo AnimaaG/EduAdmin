@@ -299,26 +299,23 @@ async function handleRegistration(event) {
       return;
     }
 
-    if (role === "student") {
-      const classSelect = document.getElementById("register-class-select");
-      classId = classSelect?.value || "";
+if (role === "student") {
+  const classSelect = document.getElementById("register-class-select");
+  classId = classSelect?.value || "";
 
-      if (!classId) {
-        showMessage("register-message", "Select a class for registration.", "error");
-        return;
-      }
+  if (classId) {
+    const foundClass = academyClassesCache.find(c => c.id === classId);
+    className = foundClass?.className || "";
 
-      const foundClass = academyClassesCache.find(c => c.id === classId);
-      className = foundClass?.className || "";
+    const checkedBoxes = document.querySelectorAll(
+      'input[name="registrationSubject"]:checked'
+    );
 
-      const checkedBoxes = document.querySelectorAll('input[name="registrationSubject"]:checked');
-      selectedSubjects = Array.from(checkedBoxes).map(cb => cb.value).filter(Boolean);
-
-      if (selectedSubjects.length === 0) {
-        showMessage("register-message", "Select at least one subject for registration.", "error");
-        return;
-      }
-    }
+    selectedSubjects = Array.from(checkedBoxes)
+      .map(cb => cb.value)
+      .filter(Boolean);
+  }
+}
   }
 
   if (button) button.disabled = true;
