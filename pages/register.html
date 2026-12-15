@@ -55,13 +55,13 @@
                     align-items: center; gap: 8px;
                     font-size: 13px;">
 
-            <a href="privacy.html" target="_blank" rel="noopener noreferrer">
+        <a href="privacy.html" data-legal-popup>
                 Privacy Policy
             </a>
 
             <span>|</span>
 
-            <a href="terms.html" target="_blank" rel="noopener noreferrer">
+        <a href="terms.html" data-legal-popup>
                 Terms and Conditions
             </a>
 
@@ -285,9 +285,9 @@
               required
             >
           I have read and agree to the
-          <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <a href="privacy.html" data-legal-popup>Privacy Policy</a>
           and
-          <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>
+          <a href="terms.html" data-legal-popup>Terms and Conditions</a>
           of EduAdmin.
           </label>
         </div>
@@ -411,5 +411,68 @@
       if (confirmPassword) confirmPassword.type = type;
     });
   </script>
+
+  <!-- Privacy and Terms Popup -->
+<dialog id="legal-popup"
+  style="width: 92%; max-width: 900px;
+         height: 85vh; padding: 0;
+         border: 1px solid #cbd5e1;
+         border-radius: 12px;
+         overflow: hidden;">
+
+  <div style="display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 12px 16px;
+              background: #f1f5f9;">
+
+    <strong id="legal-popup-title">Legal Information</strong>
+
+    <button type="button"
+            id="close-legal-popup"
+            class="btn btn-primary">
+      Close
+    </button>
+
+  </div>
+
+  <iframe id="legal-popup-frame"
+          title="Legal Information"
+          sandbox="allow-scripts"
+          style="width: 100%;
+                 height: calc(100% - 65px);
+                 border: none;">
+  </iframe>
+
+</dialog>
+
+<script>
+  (function () {
+    const popup = document.getElementById("legal-popup");
+    const frame = document.getElementById("legal-popup-frame");
+    const title = document.getElementById("legal-popup-title");
+    const closeButton = document.getElementById("close-legal-popup");
+
+    document.querySelectorAll("[data-legal-popup]").forEach(link => {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+
+        title.textContent = this.textContent.trim();
+        frame.src = this.href;
+
+        popup.showModal();
+      });
+    });
+
+    closeButton.addEventListener("click", function () {
+      popup.close();
+    });
+
+    popup.addEventListener("close", function () {
+      frame.src = "about:blank";
+    });
+  })();
+</script>
+
 </body>
 </html>
