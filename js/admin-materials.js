@@ -758,13 +758,7 @@ function renderCleanList() {
 
         <td>
 
-          <button
-            type="button"
-            class="btn btn-secondary"
-            data-delete-id="${escapeHTML(item.id)}"
-          >
-            Delete
-          </button>
+      <button type="button" class="btn btn-secondary" data-delete-id="${escapeHTML(item.id)}">Delete (Opens Ad)</button>
 
         </td>
 
@@ -1450,7 +1444,16 @@ cleanTbody?.addEventListener("click", async event => {
 
   );
 
-  if (!confirmed) return;
+    if (!confirmed) return;
+
+  if (!window.cordova &&
+      !window.Capacitor?.isNativePlatform?.()) {
+    window.open(
+      "https://araplhn.org/4/13f683db9ed1b40281088c66bb996d12",
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
 
   btn.disabled = true;
 
