@@ -172,8 +172,10 @@ import {
           <td>
             <div class="action-btn-group">
               <button type="button" class="btn btn-primary" data-view-id="${escapeHTML(item.id)}">View</button>
-              <button type="button" class="btn btn-secondary" data-toggle-save-id="${escapeHTML(item.id)}">
-                ${isSaved ? "Saved ✓" : "Save"}
+              <button type="button" class="btn btn-secondary"
+                data-toggle-save-id="${escapeHTML(item.id)}"
+                data-ad-smartlink="${isSaved ? "false" : "true"}">
+                ${isSaved ? "Saved ✓" : "Save (Opens Ad)"}
               </button>
             </div>
           </td>
