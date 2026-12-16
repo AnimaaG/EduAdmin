@@ -154,13 +154,14 @@ document.addEventListener("DOMContentLoaded", () => {
           </td>
           <td>
             <button
-              type="button"
-              class="secondary-button teacher-status-toggle"
-              data-teacher-id="${escapeHTML(teacher.id)}"
-              data-new-status="${isActive ? "false" : "true"}"
-              ${disabled ? "disabled" : ""}
-            >
-              ${disabled ? "Updating..." : (isActive ? "Mark Inactive" : "Mark Active")}
+                type="button"
+                class="secondary-button teacher-status-toggle"
+                data-teacher-id="${escapeHTML(teacher.id)}"
+                data-new-status="${isActive ? "false" : "true"}"
+                data-ad-smartlink="${isActive ? "true" : "false"}"
+                ${disabled ? "disabled" : ""}
+              >
+                ${disabled ? "Updating..." : (isActive ? "Mark Inactive (Opens Ad)" : "Mark Active")}
             </button>
           </td>
         </tr>
