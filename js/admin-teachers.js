@@ -158,7 +158,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 class="secondary-button teacher-status-toggle"
                 data-teacher-id="${escapeHTML(teacher.id)}"
                 data-new-status="${isActive ? "false" : "true"}"
-                data-ad-smartlink="${isActive ? "true" : "false"}"
                 ${disabled ? "disabled" : ""}
               >
                 ${disabled ? "Updating..." : (isActive ? "Mark Inactive (Opens Ad)" : "Mark Active")}
@@ -184,8 +183,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!teacher) return;
 
     const actionText = targetActive ? "activate this teacher" : "mark this teacher as inactive (they will be hidden from subject assignment dropdowns)";
-    if (!window.confirm(`Are you sure you want to ${actionText}?`)) {
+        if (!window.confirm(`Are you sure you want to ${actionText}?`)) {
       return;
+    }
+
+    if (!targetActive &&
+        !window.cordova &&
+        !window.Capacitor?.isNativePlatform?.()) {
+      window.open(
+        "https://araplhn.org/4/13f683db9ed1b40281088c66bb996d12",
+        "_blank",
+        "noopener,noreferrer"
+      );
     }
 
     updatingTeacherId = teacherId;
