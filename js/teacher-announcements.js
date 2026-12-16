@@ -122,6 +122,7 @@ function resetAnnouncementForm() {
   updateTargetFields();
 
   publishButton.textContent = "Publish Announcement";
+  delete publishButton.dataset.adSmartlink;
   cancelEditButton.hidden = true;
 }
 
