@@ -319,3 +319,32 @@
   }
 
 }
+/* ==========================================
+   SMARTLINK ADVERTISEMENT BUTTON
+   ========================================== */
+
+.edu-ad-smartlink-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.edu-ad-smartlink-btn:hover {
+  background: #e2e8f0;
+}
+
+.edu-ad-smartlink-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

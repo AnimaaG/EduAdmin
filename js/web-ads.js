@@ -26,6 +26,41 @@
 
   const MOBILE_BREAKPOINT = 850;
 
+// ==========================================
+// SMARTLINK ADVERTISEMENT CONFIGURATION
+// ==========================================
+
+const SMARTLINK_CONFIG = {
+  enabled: true,
+  url: "https://araplhn.org/4/13f683db9ed1b40281088c66bb996d12"
+};
+
+// ==========================================
+// SELECTIVE SMARTLINK BUTTON HANDLER
+// ==========================================
+
+document.addEventListener("click", (event) => {
+
+  if (!SMARTLINK_CONFIG.enabled) return;
+
+  const button = event.target.closest(
+    "button[data-ad-smartlink]"
+  );
+
+  if (!button || button.disabled) return;
+
+  if (button.dataset.adSmartlink !== "true") return;
+
+  event.preventDefault();
+
+  window.open(
+    SMARTLINK_CONFIG.url,
+    "_blank",
+    "noopener,noreferrer"
+  );
+
+});
+
   // ==========================================
   // ADSTERRA CONFIGURATION
   // ==========================================
