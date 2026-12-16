@@ -110,11 +110,12 @@ function getChapterNamesFromTextarea() {
 function setSubmitButtonMode(mode) {
   if (mode === "edit") {
     addChapterButton.textContent = "Update Chapter (Opens Ad)";
-    addChapterButton.textContent = "Update Chapter";
     addChapterButton.classList.add("edit-mode");
+    addChapterButton.dataset.adSmartlink = "true";
   } else {
     addChapterButton.textContent = "Add Chapter(s)";
     addChapterButton.classList.remove("edit-mode");
+    delete addChapterButton.dataset.adSmartlink;
   }
 }
 
