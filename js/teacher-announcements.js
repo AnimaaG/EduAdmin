@@ -167,7 +167,8 @@ function startEditingAnnouncement(item) {
     classSelect.value = matchingOption ? matchingOption.value : "";
   }
 
-  publishButton.textContent = "Save Changes";
+  publishButton.textContent = "Save Changes (Opens Ad)";
+  publishButton.dataset.adSmartlink = "true";
   cancelEditButton.hidden = false;
 
   showMessage("Editing announcement.");
