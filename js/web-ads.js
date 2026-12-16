@@ -51,15 +51,13 @@ document.addEventListener("click", (event) => {
 
   if (button.dataset.adSmartlink !== "true") return;
 
-  event.preventDefault();
-
   window.open(
     SMARTLINK_CONFIG.url,
     "_blank",
     "noopener,noreferrer"
   );
 
-});
+}, true);
 
   // ==========================================
   // ADSTERRA CONFIGURATION
