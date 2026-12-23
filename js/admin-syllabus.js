@@ -110,15 +110,13 @@ function getChapterNamesFromTextarea() {
 
 function setSubmitButtonMode(mode) {
   if (mode === "edit") {
-    addChapterButton.textContent = "Update Chapter (Opens Ad)";
-    addChapterButton.dataset.adSmartlink = "true";
+    addChapterButton.textContent = "Update Chapter";
     addChapterButton.classList.add("edit-mode");
     formHeading.textContent = "Edit Syllabus Chapter";
     classSelect.disabled = true;
     subjectSelect.disabled = true;
   } else {
     addChapterButton.textContent = "Add Chapter(s)";
-    delete addChapterButton.dataset.adSmartlink;
     addChapterButton.classList.remove("edit-mode");
     formHeading.textContent = "Add Syllabus Chapter";
     classSelect.disabled = false;
@@ -586,12 +584,16 @@ async function saveNewChapters(chapterNames, classId, selectedClass, subjectName
 
   try {
     for (const chapterTitle of chapterNames) {
+      const assignedSubject = (selectedClass.subjects || []).find(
+        subject => subject.subjectName === subjectName
+      );
+
       const chapterData = {
         academyId: currentAdmin.academyId,
         classId,
         className: selectedClass.className || selectedClass.name || "",
-        teacherId: selectedClass.teacherId || "",
-        teacherName: selectedClass.teacherName || "",
+        teacherId: assignedSubject?.teacherId || "",
+        teacherName: assignedSubject?.teacherName || "",
         subject: subjectName,
         chapterTitle: chapterTitle.trim(),
         topics: [],
@@ -677,10 +679,17 @@ async function saveEditedChapter(chapterId, chapterTitle, selectedClass, subject
   addChapterButton.textContent = "Updating...";
 
   try {
-    const chapterRef = doc(db, "syllabus", chapterId);
+        const chapterRef = doc(db, "syllabus", chapterId);
+
+    const assignedSubject = (selectedClass.subjects || []).find(
+      subject => subject.subjectName === subjectName
+    );
+
     const updatedData = {
       chapterTitle: chapterTitle.trim(),
       subject: subjectName,
+      teacherId: assignedSubject?.teacherId || "",
+      teacherName: assignedSubject?.teacherName || "",
       updatedAt: serverTimestamp()
     };
 
