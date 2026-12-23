@@ -2384,3 +2384,76 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
         overflow-wrap: anywhere;
     }
 }
+/* =========================================================
+   ABOUT EDUADMIN - USER GUIDES
+========================================================= */
+
+.eduadmin-about {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.eduadmin-about .about-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.eduadmin-about .about-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.eduadmin-about .about-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.eduadmin-about .about-doc {
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+}
+
+.eduadmin-about .about-video {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.eduadmin-about .about-links a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+    .eduadmin-about {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .eduadmin-about .about-links {
+        width: 100%;
+    }
+
+    .eduadmin-about .about-links a {
+        flex: 1;
+        font-size: 12px;
+        padding: 10px 8px;
+    }
+}
