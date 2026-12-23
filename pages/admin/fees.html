@@ -78,26 +78,6 @@
       text-align: left;
     }
 
-    .fee-installment-row > td {
-      padding: 1rem;
-      background: var(--card-bg, #f8fafc);
-    }
-
-    .fee-installment-details h4 {
-      margin: 0 0 .75rem;
-      font-size: .95rem;
-    }
-
-    .fee-installment-details .table-container {
-      max-width: 100%;
-      overflow-x: auto;
-    }
-
-    .fee-installment-details table {
-      width: 100%;
-      min-width: 600px;
-    }
-
     .fee-count {
       display: inline-block;
       font-size: .85rem;
@@ -140,6 +120,234 @@
       color: #b91c1c;
     }
 
+    /* =========================================
+       MAIN COMBINED FEE TABLE
+       ========================================= */
+
+    #panel-records .table-container:has(> .data-table > #fee-records-table-body) {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    #panel-records .data-table:has(> #fee-records-table-body) {
+      display: table !important;
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: collapse;
+      table-layout: fixed !important;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead > tr > th {
+      background: #eef2f7;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 14px 10px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+      vertical-align: middle;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+    }
+
+    #fee-records-table-body > tr:not(.fee-installment-row) > td {
+      padding: 16px 10px;
+      border: 1px solid #dbe3ed;
+      background: #ffffff;
+      font-size: 12px;
+      line-height: 1.5;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    /* Nine column widths */
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(1) {
+      width: 12%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(2) {
+      width: 12%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(3) {
+      width: 10%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(4) {
+      width: 8%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(5) {
+      width: 10%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(6) {
+      width: 10%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(7) {
+      width: 9%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(8) {
+      width: 12%;
+    }
+
+    .data-table:has(> #fee-records-table-body) > thead th:nth-child(9) {
+      width: 17%;
+    }
+
+    /* Financial column alignment */
+
+    #fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(3),
+    #fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(4),
+    #fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(5) {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    #fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(5) {
+      color: #334155;
+    }
+
+    #fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(n+6) {
+      text-align: center;
+    }
+
+    /* Flat installment rows in all-students view */
+
+    #fee-records-table-body > tr.fee-flat-installment > td {
+      background: #f0f7ff;
+      border: 1px solid #dbe3ed;
+    }
+
+    #fee-records-table-body > tr.fee-plan-start > td {
+      border-top: 2px solid #93c5fd;
+    }
+
+    #fee-records-table-body > tr.fee-flat-installment > td:nth-child(7) {
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    #fee-records-table-body > tr:has(+ .fee-installment-row) > td {
+      background: #e0ecff;
+      border-top: 2px solid #93c5fd;
+      font-weight: 600;
+    }
+
+    #fee-records-table-body > tr:not(.fee-installment-row):hover > td {
+      background: #f1f5f9;
+    }
+
+    /* =========================================
+       STUDENT-WISE INSTALLMENT SCHEDULE
+       ========================================= */
+
+    #fee-records-table-body > .fee-installment-row > td {
+      padding: 15px !important;
+      background: #f1f5f9 !important;
+      border: 1px solid #cbd5e1;
+      border-bottom: 2px solid #94a3b8;
+    }
+
+    #fee-records-table-body .fee-installment-details {
+      padding: 15px;
+      background: #ffffff;
+      border: 1px solid #b6c9e3;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+    }
+
+    #fee-records-table-body .fee-installment-details h4 {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: #eff6ff;
+      border-radius: 6px;
+      color: #1d4ed8;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    #fee-records-table-body .fee-installment-details .table-container {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    #fee-records-table-body .fee-installment-details .data-table {
+      display: table !important;
+      width: 100%;
+      min-width: 600px;
+      table-layout: fixed !important;
+      border-collapse: collapse;
+    }
+
+    #fee-records-table-body .fee-installment-details th {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 12px 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    #fee-records-table-body .fee-installment-details td {
+      padding: 12px 10px;
+      border: 1px solid #dbe3ed;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 12px;
+      background: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #fee-records-table-body .fee-installment-details tbody tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    /* Edit and Delete buttons */
+
+    #fee-records-table-body .fee-action-cell {
+      text-align: center;
+      white-space: normal !important;
+    }
+
+    #fee-records-table-body .fee-action-cell button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px 10px;
+      margin: 3px;
+      border-radius: 6px;
+    }
+
+    #fee-records-table-body button[data-fees-action="edit-fee"] {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+    }
+
+    #fee-records-table-body button[data-fees-action="delete-fee"] {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+
+    /* =========================================
+       EDIT DIALOG
+       ========================================= */
+
     #fee-edit-dialog {
       width: min(680px, calc(100% - 28px));
       max-height: 90dvh;
@@ -179,7 +387,60 @@
       margin: 0;
     }
 
-    @media (max-width: 600px) {
+    /* =========================================
+       MOBILE VIEW
+       ========================================= */
+
+    @media screen and (max-width: 768px) {
+
+      #pending-review-section,
+      #panel-records,
+      #panel-todays-due,
+      .dashboard-main {
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #panel-records .table-container:has(> .data-table > #fee-records-table-body) {
+        display: block !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+      }
+
+      .data-table:has(> #fee-records-table-body) {
+        min-width: 1080px !important;
+        display: table !important;
+      }
+
+      .data-table:has(> #fee-records-table-body) thead {
+        display: table-header-group !important;
+      }
+
+      .data-table:has(> #fee-records-table-body) tbody {
+        display: table-row-group !important;
+      }
+
+      .data-table:has(> #fee-records-table-body) tr {
+        display: table-row !important;
+      }
+
+      .data-table:has(> #fee-records-table-body) th,
+      .data-table:has(> #fee-records-table-body) td {
+        display: table-cell !important;
+        font-size: 12px !important;
+      }
+
+      #fee-records-table-body > .fee-installment-row > td {
+        padding: 10px !important;
+      }
+
+      #fee-records-table-body .fee-installment-details {
+        padding: 10px;
+      }
+    }
+
+    @media screen and (max-width: 600px) {
+
       .fee-tab {
         flex: 1 1 calc(50% - .5rem);
       }
@@ -188,319 +449,56 @@
       #fee-edit-dialog .form-grid {
         grid-template-columns: 1fr;
       }
-
-      #pending-review-section,
-      #panel-records,
-      #panel-todays-due {
-        min-width: 0;
-        max-width: 100%;
-      }
     }
-    /* =========================================
-   ADMIN FEE RECORDS TABLE
-   ========================================= */
-
-/* Main table container */
-#panel-records .table-container:has(> .data-table > #fee-records-table-body) {
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    background: #ffffff;
-    overflow-x: auto;
-    max-width: 100%;
-    -webkit-overflow-scrolling: touch;
-}
-
-/* Main fee table */
-#panel-records .data-table:has(> #fee-records-table-body) {
-    display: table !important;
-    width: 100%;
-    min-width: 1080px;
-    border-collapse: collapse;
-    table-layout: fixed !important;
-}
-
-/* Main table headers */
-.data-table:has(> #fee-records-table-body) > thead > tr > th {
-    background: #eef2f7;
-    color: #1e293b;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 14px 10px;
-    border: 1px solid #cbd5e1;
-    text-align: left;
-    vertical-align: middle;
-}
-
-/* Main table cells */
-#fee-records-table-body > tr:not(.fee-installment-row) > td {
-    padding: 16px 10px;
-    border: 1px solid #dbe3ed;
-    background: #ffffff;
-    font-size: 12px;
-    line-height: 1.5;
-    vertical-align: middle;
-    overflow-wrap: anywhere;
-    white-space: normal;
-}
-
-/* Column width management */
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(1) {
-    width: 12%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(2) {
-    width: 12%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(3) {
-    width: 9%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(4) {
-    width: 8%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(5) {
-    width: 9%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(6) {
-    width: 9%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(7) {
-    width: 9%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(8) {
-    width: 11%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(9) {
-    width: 8%;
-}
-
-.data-table:has(> #fee-records-table-body) > thead th:nth-child(10) {
-    width: 13%;
-}
-
-/* Align financial amounts */
-#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(3),
-#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(4),
-#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(5) {
-    text-align: right;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-/* Outstanding balance */
-#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(5) {
-    color: #334155;
-}
-
-/* Date, plan and status alignment */
-#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(n+6) {
-    text-align: center;
-}
-
-/* Highlight installment parent row */
-#fee-records-table-body > tr:has(+ .fee-installment-row) > td {
-    background: #eff6ff;
-    border-top: 2px solid #93c5fd;
-    font-weight: 600;
-}
-
-/* Hover effect */
-#fee-records-table-body > tr:not(.fee-installment-row):hover > td {
-    background: #f1f5f9;
-}
-
-/* =========================================
-   INSTALLMENT SCHEDULE INNER BOX
-   ========================================= */
-
-#fee-records-table-body > .fee-installment-row > td {
-    padding: 15px !important;
-    background: #f1f5f9 !important;
-    border: 1px solid #cbd5e1;
-    border-bottom: 2px solid #94a3b8;
-}
-
-/* Separate installment card */
-#fee-records-table-body .fee-installment-details {
-    padding: 15px;
-    background: #ffffff;
-    border: 1px solid #b6c9e3;
-    border-left: 4px solid #2563eb;
-    border-radius: 8px;
-}
-
-/* Installment heading */
-#fee-records-table-body .fee-installment-details h4 {
-    margin: 0 0 12px;
-    padding: 10px 12px;
-    background: #eff6ff;
-    border-radius: 6px;
-    color: #1d4ed8;
-    font-size: 14px;
-    font-weight: 700;
-}
-
-/* Inner table outline */
-#fee-records-table-body .fee-installment-details .table-container {
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    overflow-x: auto;
-}
-
-/* Inner installment table */
-#fee-records-table-body .fee-installment-details .data-table {
-    display: table !important;
-    width: 100%;
-    min-width: 600px;
-    table-layout: fixed !important;
-    border-collapse: collapse;
-}
-
-/* Inner headers */
-#fee-records-table-body .fee-installment-details th {
-    background: #e2e8f0;
-    color: #334155;
-    padding: 12px 10px;
-    border: 1px solid #cbd5e1;
-    font-size: 12px;
-    text-align: center;
-}
-
-/* Inner cells */
-#fee-records-table-body .fee-installment-details td {
-    padding: 12px 10px;
-    border: 1px solid #dbe3ed;
-    text-align: center;
-    vertical-align: middle;
-    font-size: 12px;
-    background: #ffffff;
-    font-variant-numeric: tabular-nums;
-}
-
-/* Alternate installment rows */
-#fee-records-table-body .fee-installment-details tbody tr:nth-child(even) td {
-    background: #f8fafc;
-}
-
-/* =========================================
-   EDIT AND DELETE BUTTONS
-   ========================================= */
-
-#fee-records-table-body > tr > .fee-action-cell {
-    text-align: center;
-    white-space: normal !important;
-}
-
-#fee-records-table-body .fee-action-cell button {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    padding: 8px 12px;
-    margin: 3px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-#fee-records-table-body button[data-fees-action="edit-fee"] {
-    background: #eff6ff;
-    color: #2563eb;
-    border: 1px solid #bfdbfe;
-}
-
-#fee-records-table-body button[data-fees-action="delete-fee"] {
-    background: #fef2f2;
-    color: #dc2626;
-    border: 1px solid #fecaca;
-}
-
-/* =========================================
-   MOBILE VIEW
-   ========================================= */
-
-@media screen and (max-width: 768px) {
-
-    #panel-records {
-        min-width: 0 !important;
-        max-width: 100% !important;
-    }
-
-    #panel-records .table-container:has(> .data-table > #fee-records-table-body) {
-        display: block !important;
-        width: 100% !important;
-        overflow-x: auto !important;
-    }
-
-    .data-table:has(> #fee-records-table-body) {
-        min-width: 1080px !important;
-        display: table !important;
-    }
-
-    .data-table:has(> #fee-records-table-body) tr {
-        display: table-row !important;
-    }
-
-    .data-table:has(> #fee-records-table-body) th,
-    .data-table:has(> #fee-records-table-body) td {
-        display: table-cell !important;
-        font-size: 12px !important;
-    }
-
-    #fee-records-table-body > .fee-installment-row > td {
-        padding: 10px !important;
-    }
-
-    #fee-records-table-body .fee-installment-details {
-        padding: 10px;
-    }
-}
   </style>
 </head>
 
 <body>
+
   <div class="dashboard-layout">
+
     <div id="admin-sidebar-mount"></div>
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
     <main class="dashboard-main">
 
       <header class="dashboard-topbar">
-        <button
-          type="button"
-          class="sidebar-toggle"
-          id="sidebar-toggle"
-          aria-label="Toggle navigation"
-          aria-controls="admin-sidebar"
-          aria-expanded="false"
-        >☰</button>
+
+        <button type="button"
+                class="sidebar-toggle"
+                id="sidebar-toggle"
+                aria-label="Toggle navigation"
+                aria-controls="admin-sidebar"
+                aria-expanded="false">☰</button>
 
         <div>
           <p class="eyebrow">FINANCE MANAGEMENT</p>
           <h1>Fees & Payments</h1>
-          <p>Assign fees, schedule installments and review student payments.</p>
+
+          <p>
+            Assign fees, schedule installments and review student payments.
+          </p>
         </div>
 
         <!-- Top Advertisement -->
+
         <div class="edu-ad-slot edu-ad-fitted edu-ad-header"
              data-ad-type="header-banner-320"
              data-ad-mobile-position="top"
              aria-label="Advertisement">
         </div>
+
       </header>
 
-      <p id="fees-message" class="form-message"
-         role="status" hidden></p>
+      <p id="fees-message"
+         class="form-message"
+         role="status"
+         hidden></p>
 
       <!-- PENDING REVIEW REQUESTS -->
 
       <section class="dashboard-section" id="pending-review-section">
+
         <div class="section-heading">
           <div>
             <h2>
@@ -508,7 +506,9 @@
               <span id="pending-review-box-count" class="fee-count">0</span>
             </h2>
 
-            <p>Approve only after verifying the payment in the bank or UPI account.</p>
+            <p>
+              Approve only after verifying the payment in the bank or UPI account.
+            </p>
           </div>
 
           <button type="button"
@@ -539,11 +539,13 @@
             </tbody>
           </table>
         </div>
+
       </section>
 
       <!-- FINANCIAL OVERVIEW -->
 
       <section class="dashboard-section">
+
         <div class="section-heading">
           <div>
             <h2>Financial Overview</h2>
@@ -552,6 +554,7 @@
         </div>
 
         <div class="stats-grid">
+
           <article class="stat-card">
             <p class="stat-label">Total Fees Assigned</p>
             <h3 id="total-fees-assigned">₹0</h3>
@@ -570,24 +573,22 @@
           <article class="stat-card">
             <p class="stat-label">Pending Review</p>
             <h3 id="pending-review-amount">₹0</h3>
-            <p>
-              <span id="pending-approvals-count">0</span> submissions
-            </p>
+            <p><span id="pending-approvals-count">0</span> submissions</p>
           </article>
 
           <article class="stat-card">
             <p class="stat-label">Rejected Amount</p>
             <h3 id="rejected-payment-amount">₹0</h3>
-            <p>
-              <span id="rejected-payments-count">0</span> submissions
-            </p>
+            <p><span id="rejected-payments-count">0</span> submissions</p>
           </article>
+
         </div>
       </section>
 
-      <!-- THREE MAIN TABS -->
+      <!-- MAIN TABS -->
 
-      <nav class="fee-tabs" role="tablist"
+      <nav class="fee-tabs"
+           role="tablist"
            aria-label="Fee management sections">
 
         <button class="fee-tab"
@@ -619,6 +620,7 @@
                 data-fee-tab="panel-todays-due">
           Due Payments
         </button>
+
       </nav>
 
       <!-- TAB 1: ASSIGN FEE -->
@@ -636,6 +638,7 @@
         </div>
 
         <form id="fee-assignment-form">
+
           <div class="form-grid">
 
             <div class="form-group">
@@ -663,6 +666,7 @@
                      maxlength="250"
                      placeholder="Optional details">
             </div>
+
           </div>
 
           <div class="form-grid">
@@ -676,14 +680,14 @@
             </div>
           </div>
 
-          <!-- MANUAL DUE DATE FOR ONE-TIME PAYMENT ONLY -->
+          <!-- ONE-TIME PAYMENT DUE DATE -->
 
           <div class="form-group" id="fee-final-due-group">
             <label for="fee-due-date">Final due date</label>
             <input id="fee-due-date" type="date" required>
           </div>
 
-          <!-- AUTOMATIC INSTALLMENT SCHEDULE -->
+          <!-- INSTALLMENT SCHEDULE -->
 
           <div id="installment-plan-fields"
                class="fee-plan-fields" hidden>
@@ -691,8 +695,11 @@
             <h3>Installment Schedule</h3>
 
             <div class="form-grid">
+
               <div class="form-group">
-                <label for="fee-installment-count">Number of installments</label>
+                <label for="fee-installment-count">
+                  Number of installments
+                </label>
 
                 <input id="fee-installment-count"
                        type="number"
@@ -716,9 +723,9 @@
                   First installment due date
                 </label>
 
-                <input id="fee-first-installment-date"
-                       type="date">
+                <input id="fee-first-installment-date" type="date">
               </div>
+
             </div>
 
             <p class="form-help">
@@ -732,12 +739,15 @@
 
             <div id="installment-schedule-preview"
                  class="installment-preview"></div>
+
           </div>
 
           <!-- INDIVIDUAL STUDENT -->
 
           <div id="individual-fee-fields">
+
             <div class="form-grid">
+
               <div class="form-group">
                 <label for="fee-student">Student</label>
 
@@ -756,12 +766,14 @@
                        required
                        placeholder="e.g. 12000">
               </div>
+
             </div>
           </div>
 
           <!-- MULTIPLE STUDENTS -->
 
           <div id="group-fee-fields" hidden>
+
             <div class="form-group">
               <label>Select students</label>
 
@@ -778,7 +790,7 @@
 
             <div class="form-group" style="margin-top:15px;">
               <label style="display:flex;align-items:center;gap:8px;
-                            cursor:pointer;font-weight:600;">
+                          cursor:pointer;font-weight:600;">
 
                 <input type="checkbox" id="fee-use-common-amount">
 
@@ -802,6 +814,7 @@
             <div id="group-student-amounts"
                  class="form-grid"
                  style="margin-top:15px;"></div>
+
           </div>
 
           <div class="form-actions">
@@ -809,7 +822,9 @@
               Create Fee Assignment(s)
             </button>
           </div>
+
         </form>
+
       </section>
 
       <!-- TAB 2: FEE AND TRANSACTION RECORDS -->
@@ -821,13 +836,20 @@
                hidden>
 
         <div class="section-heading">
+
           <div>
             <h2>Fee &amp; Transaction Records</h2>
-            <p>Select a student to view assigned fees, balances, installment schedules and payment history.</p>
+
+            <p>
+              View individual installments for all students, or select a student
+              to view their complete fee records and installment schedules.
+            </p>
           </div>
+
         </div>
 
         <div class="table-toolbar">
+
           <div class="form-group">
             <label for="fee-record-student-filter">Select student</label>
 
@@ -837,11 +859,11 @@
           </div>
 
           <div class="form-group">
-            <label for="fee-record-search">Search selected student's fees</label>
+            <label for="fee-record-search">Search fee records</label>
 
             <input type="search"
                    id="fee-record-search"
-                   placeholder="Search fee type or description">
+                   placeholder="Search student, fee type or description">
           </div>
 
           <div class="form-group">
@@ -855,10 +877,15 @@
               <option value="paid">Paid</option>
             </select>
           </div>
+
         </div>
 
+        <!-- NEW COMBINED NINE-COLUMN TABLE -->
+
         <div class="table-container">
+
           <table class="data-table">
+
             <thead>
               <tr>
                 <th>Student</th>
@@ -869,23 +896,30 @@
                 <th>Due Date</th>
                 <th>Plan</th>
                 <th>Status</th>
-                <th>Installment details</th>
                 <th>Action</th>
               </tr>
             </thead>
 
             <tbody id="fee-records-table-body">
               <tr>
-                <td colspan="10">Loading fee records...</td>
+                <td colspan="9">Loading fee records...</td>
               </tr>
             </tbody>
+
           </table>
+
         </div>
+
+        <!-- PAYMENT TRANSACTIONS -->
 
         <div class="section-heading fee-subheading">
           <div>
             <h3>Payment Transactions</h3>
-            <p>All payment submissions for the selected student, including approved, rejected and pending review.</p>
+
+            <p>
+              All payment submissions for the selected student,
+              including approved, rejected and pending review.
+            </p>
           </div>
         </div>
 
@@ -910,10 +944,13 @@
               <option value="refunded">Refunded</option>
             </select>
           </div>
+
         </div>
 
         <div class="table-container">
+
           <table class="data-table">
+
             <thead>
               <tr>
                 <th>Submitted</th>
@@ -935,7 +972,9 @@
                 <td colspan="11">Loading transactions...</td>
               </tr>
             </tbody>
+
           </table>
+
         </div>
 
       </section>
@@ -947,8 +986,6 @@
                role="tabpanel"
                aria-labelledby="tab-todays-due"
                hidden>
-
-        <!-- TODAY'S DUE PAYMENTS -->
 
         <div class="section-heading">
           <div>
@@ -968,7 +1005,9 @@
         </div>
 
         <div class="table-container">
+
           <table class="data-table">
+
             <thead>
               <tr>
                 <th>Student</th>
@@ -987,16 +1026,24 @@
                 <td colspan="8">Loading due payments...</td>
               </tr>
             </tbody>
+
           </table>
+
         </div>
 
         <!-- OVERDUE PAYMENTS -->
 
         <div class="section-heading fee-subheading">
+
           <div>
             <h3>Overdue Payments</h3>
-            <p>Students who have not paid their fee or installment even after the due date has passed.</p>
+
+            <p>
+              Students who have not paid their fee or installment
+              even after the due date has passed.
+            </p>
           </div>
+
         </div>
 
         <div class="table-toolbar">
@@ -1010,7 +1057,9 @@
         </div>
 
         <div class="table-container">
+
           <table class="data-table">
+
             <thead>
               <tr>
                 <th>Student</th>
@@ -1029,8 +1078,11 @@
                 <td colspan="8">Loading missed due payments...</td>
               </tr>
             </tbody>
+
           </table>
+
         </div>
+
       </section>
 
       <!-- BOTTOM ADVERTISEMENT -->
@@ -1043,16 +1095,14 @@
 
       <!-- EDIT FEE / PAYMENT DIALOG -->
 
-      <dialog id="fee-edit-dialog"
-              aria-labelledby="fee-edit-title">
+      <dialog id="fee-edit-dialog" aria-labelledby="fee-edit-title">
 
         <h2 id="fee-edit-title">Edit record</h2>
         <p id="fee-edit-context"></p>
 
         <form id="fee-edit-form">
 
-          <div id="fee-edit-fields"
-               class="form-grid"></div>
+          <div id="fee-edit-fields" class="form-grid"></div>
 
           <div id="fee-edit-installments"></div>
 
@@ -1074,9 +1124,11 @@
                     type="button">
               Cancel
             </button>
+
           </div>
 
         </form>
+
       </dialog>
 
     </main>
