@@ -4,14 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f7fb">
+
   <title>Fees & Payments | EduAdmin</title>
+
   <link rel="stylesheet" href="../../css/app.css">
   <link rel="stylesheet" href="../../css/ads.css">
-  <script src="../../js/web-ads.js" defer></script>
 
+  <script src="../../js/web-ads.js" defer></script>
   <script src="../../js/main.js" defer></script>
   <script src="../../js/navigation.js" defer></script>
   <script src="../../js/admin-sidebar.js" defer></script>
+
   <script type="module" src="../../js/admin-fees.js"></script>
   <script type="module" src="../../js/account-menu.js"></script>
 
@@ -44,7 +47,10 @@
       border-color: var(--primary-color, #2563eb);
     }
 
-    .fee-tab-panel[hidden] {
+    .fee-tab-panel[hidden],
+    .fee-plan-fields[hidden],
+    #fee-final-due-group[hidden],
+    #fee-edit-dialog [hidden] {
       display: none !important;
     }
 
@@ -53,10 +59,6 @@
       border-radius: 12px;
       padding: 1rem;
       margin-top: 1rem;
-    }
-
-    .fee-plan-fields[hidden] {
-      display: none !important;
     }
 
     .installment-preview {
@@ -76,12 +78,7 @@
       text-align: left;
     }
 
-    @media (max-width: 600px) {
-      .fee-tab {
-        flex: 1 1 calc(50% - .5rem);
-      }
-    }
-         .fee-installment-row > td {
+    .fee-installment-row > td {
       padding: 1rem;
       background: var(--card-bg, #f8fafc);
     }
@@ -100,6 +97,105 @@
       width: 100%;
       min-width: 600px;
     }
+
+    .fee-count {
+      display: inline-block;
+      font-size: .85rem;
+      padding: .2rem .55rem;
+      border-radius: 999px;
+      background: #fff1d6;
+      color: #92400e;
+      vertical-align: middle;
+    }
+
+    .fee-subheading {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    #pending-review-section .table-container,
+    #panel-records .table-container,
+    #panel-todays-due .table-container {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #pending-review-section .data-table,
+    #panel-records .data-table,
+    #panel-todays-due .data-table {
+      min-width: 800px;
+    }
+
+    .fee-action-cell {
+      white-space: nowrap;
+    }
+
+    .fee-action-cell button {
+      margin: .2rem;
+    }
+
+    .fee-delete-button {
+      color: #b91c1c;
+    }
+
+    #fee-edit-dialog {
+      width: min(680px, calc(100% - 28px));
+      max-height: 90dvh;
+      overflow: auto;
+      padding: 1.25rem;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      color: #172033;
+      background: #fff;
+      box-sizing: border-box;
+    }
+
+    #fee-edit-dialog::backdrop {
+      background: rgba(15, 23, 42, .5);
+    }
+
+    #fee-edit-dialog .form-grid {
+      margin-top: 1rem;
+    }
+
+    #fee-edit-dialog .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+
+    .fee-editor-installment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+      padding: .75rem 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .fee-editor-installment p {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+
+    @media (max-width: 600px) {
+      .fee-tab {
+        flex: 1 1 calc(50% - .5rem);
+      }
+
+      .fee-editor-installment,
+      #fee-edit-dialog .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      #pending-review-section,
+      #panel-records,
+      #panel-todays-due {
+        min-width: 0;
+        max-width: 100%;
+      }
+    }
   </style>
 </head>
 
@@ -109,6 +205,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
     <main class="dashboard-main">
+
       <header class="dashboard-topbar">
         <button
           type="button"
@@ -125,15 +222,61 @@
           <p>Assign fees, schedule installments and review student payments.</p>
         </div>
 
-          <div class="edu-ad-slot edu-ad-fitted edu-ad-header"
-              data-ad-type="header-banner-320"
-              data-ad-mobile-position="top"
-              aria-label="Advertisement">
-          </div>
-
+        <!-- Top Advertisement -->
+        <div class="edu-ad-slot edu-ad-fitted edu-ad-header"
+             data-ad-type="header-banner-320"
+             data-ad-mobile-position="top"
+             aria-label="Advertisement">
+        </div>
       </header>
 
-      <p id="fees-message" class="form-message" role="status" hidden></p>
+      <p id="fees-message" class="form-message"
+         role="status" hidden></p>
+
+      <!-- PENDING REVIEW REQUESTS -->
+
+      <section class="dashboard-section" id="pending-review-section">
+        <div class="section-heading">
+          <div>
+            <h2>
+              Pending Review Requests
+              <span id="pending-review-box-count" class="fee-count">0</span>
+            </h2>
+
+            <p>Approve only after verifying the payment in the bank or UPI account.</p>
+          </div>
+
+          <button type="button"
+                  class="btn btn-secondary"
+                  data-fees-action="refresh-records">
+            Refresh
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Fee</th>
+                <th>Installment</th>
+                <th>Amount</th>
+                <th>Transaction Reference</th>
+                <th>Submitted</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="pending-payments-table-body">
+              <tr>
+                <td colspan="7">Loading pending payments...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FINANCIAL OVERVIEW -->
 
       <section class="dashboard-section">
         <div class="section-heading">
@@ -162,47 +305,63 @@
           <article class="stat-card">
             <p class="stat-label">Pending Review</p>
             <h3 id="pending-review-amount">₹0</h3>
-            <p><span id="pending-approvals-count">0</span> submissions</p>
+            <p>
+              <span id="pending-approvals-count">0</span> submissions
+            </p>
           </article>
 
           <article class="stat-card">
             <p class="stat-label">Rejected Amount</p>
             <h3 id="rejected-payment-amount">₹0</h3>
-            <p><span id="rejected-payments-count">0</span> submissions</p>
+            <p>
+              <span id="rejected-payments-count">0</span> submissions
+            </p>
           </article>
         </div>
       </section>
 
-      <nav class="fee-tabs" role="tablist" aria-label="Fee management sections">
-        <button class="fee-tab" id="tab-assign" type="button"
-          role="tab" aria-selected="true" aria-controls="panel-assign"
-          data-fee-tab="panel-assign">Assign Fee</button>
+      <!-- THREE MAIN TABS -->
 
-        <button class="fee-tab" id="tab-pending" type="button"
-          role="tab" aria-selected="false" aria-controls="panel-pending"
-          data-fee-tab="panel-pending">Pending Review</button>
+      <nav class="fee-tabs" role="tablist"
+           aria-label="Fee management sections">
 
-        <button class="fee-tab" id="tab-transactions" type="button"
-          role="tab" aria-selected="false" aria-controls="panel-transactions"
-          data-fee-tab="panel-transactions">Transactions</button>
+        <button class="fee-tab"
+                id="tab-assign"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-assign"
+                data-fee-tab="panel-assign">
+          Assign Fee
+        </button>
 
-        <button class="fee-tab" id="tab-records" type="button"
-          role="tab" aria-selected="false" aria-controls="panel-records"
-          data-fee-tab="panel-records">Fee Records</button>
+        <button class="fee-tab"
+                id="tab-records"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-records"
+                data-fee-tab="panel-records">
+          Fee &amp; Transaction Records
+        </button>
 
-          <button class="fee-tab" id="tab-todays-due" type="button"
-          role="tab" aria-selected="false" aria-controls="panel-todays-due"
-          data-fee-tab="panel-todays-due">Todays Due Payments</button>
-
-          <button class="fee-tab" id="tab-due-miss" type="button"
-          role="tab" aria-selected="false" aria-controls="panel-due-miss"
-          data-fee-tab="panel-due-miss">Due Miss Payment</button>
-
+        <button class="fee-tab"
+                id="tab-todays-due"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-todays-due"
+                data-fee-tab="panel-todays-due">
+          Due Payments
+        </button>
       </nav>
 
       <!-- TAB 1: ASSIGN FEE -->
+
       <section class="dashboard-section fee-tab-panel"
-        id="panel-assign" role="tabpanel" aria-labelledby="tab-assign">
+               id="panel-assign"
+               role="tabpanel"
+               aria-labelledby="tab-assign">
 
         <div class="section-heading">
           <div>
@@ -213,8 +372,10 @@
 
         <form id="fee-assignment-form">
           <div class="form-grid">
+
             <div class="form-group">
               <label for="fee-assignment-mode">Assignment method</label>
+
               <select id="fee-assignment-mode" required>
                 <option value="individual">Individual student</option>
                 <option value="group">Multiple students</option>
@@ -223,44 +384,62 @@
 
             <div class="form-group">
               <label for="fee-type">Fee type</label>
-              <input id="fee-type" maxlength="80" required
-                placeholder="Tuition, exam, books, transport">
-            </div>
 
-            <div class="form-group">
-              <label for="fee-due-date">Final due date</label>
-              <input id="fee-due-date" type="date" required>
+              <input id="fee-type"
+                     maxlength="80"
+                     required
+                     placeholder="Tuition, exam, books, transport">
             </div>
 
             <div class="form-group form-group-full">
               <label for="fee-description">Description</label>
-              <input id="fee-description" maxlength="250"
-                placeholder="Optional details">
+
+              <input id="fee-description"
+                     maxlength="250"
+                     placeholder="Optional details">
             </div>
           </div>
 
           <div class="form-grid">
             <div class="form-group">
               <label for="fee-payment-plan">Payment plan</label>
+
               <select id="fee-payment-plan" required>
-                <option value="full">Full payment</option>
+                <option value="full">One-time payment</option>
                 <option value="installments">Installments</option>
               </select>
             </div>
           </div>
 
-          <div id="installment-plan-fields" class="fee-plan-fields" hidden>
+          <!-- MANUAL DUE DATE FOR ONE-TIME PAYMENT ONLY -->
+
+          <div class="form-group" id="fee-final-due-group">
+            <label for="fee-due-date">Final due date</label>
+            <input id="fee-due-date" type="date" required>
+          </div>
+
+          <!-- AUTOMATIC INSTALLMENT SCHEDULE -->
+
+          <div id="installment-plan-fields"
+               class="fee-plan-fields" hidden>
+
             <h3>Installment Schedule</h3>
 
             <div class="form-grid">
               <div class="form-group">
                 <label for="fee-installment-count">Number of installments</label>
-                <input id="fee-installment-count" type="number"
-                  min="2" max="36" step="1" value="3">
+
+                <input id="fee-installment-count"
+                       type="number"
+                       min="2"
+                       max="36"
+                       step="1"
+                       value="3">
               </div>
 
               <div class="form-group">
                 <label for="fee-installment-frequency">Frequency</label>
+
                 <select id="fee-installment-frequency">
                   <option value="monthly">Monthly</option>
                   <option value="weekly">Weekly</option>
@@ -268,23 +447,35 @@
               </div>
 
               <div class="form-group">
-                <label for="fee-first-installment-date">First installment due date</label>
-                <input id="fee-first-installment-date" type="date">
+                <label for="fee-first-installment-date">
+                  First installment due date
+                </label>
+
+                <input id="fee-first-installment-date"
+                       type="date">
               </div>
             </div>
 
             <p class="form-help">
-              The final scheduled installment must fall on or before the final due date.
+              The final due date is automatically set to the last installment date.
               Any rounding remainder is included in the last installment.
             </p>
 
-            <div id="installment-schedule-preview" class="installment-preview"></div>
+            <p id="fee-calculated-due-date"
+               class="form-help"
+               aria-live="polite"></p>
+
+            <div id="installment-schedule-preview"
+                 class="installment-preview"></div>
           </div>
+
+          <!-- INDIVIDUAL STUDENT -->
 
           <div id="individual-fee-fields">
             <div class="form-grid">
               <div class="form-group">
                 <label for="fee-student">Student</label>
+
                 <select id="fee-student" required>
                   <option value="">Loading students...</option>
                 </select>
@@ -292,33 +483,60 @@
 
               <div class="form-group">
                 <label for="fee-individual-amount">Total fee amount (₹)</label>
-                <input id="fee-individual-amount" type="number"
-                  min="0.01" step="0.01" required placeholder="e.g. 12000">
+
+                <input id="fee-individual-amount"
+                       type="number"
+                       min="0.01"
+                       step="0.01"
+                       required
+                       placeholder="e.g. 12000">
               </div>
             </div>
           </div>
 
-<!-- Replace lines ~543 to 557 in fees.html with this: -->
+          <!-- MULTIPLE STUDENTS -->
+
           <div id="group-fee-fields" hidden>
             <div class="form-group">
               <label>Select students</label>
-              <div id="fee-group-students-container" style="display: grid; gap: 8px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; max-height: 180px; overflow-y: auto;">
-                <span style="color: #64748b; font-size: 13px;">Loading students...</span>
+
+              <div id="fee-group-students-container"
+                   style="display:grid;gap:8px;padding:12px;
+                   border:1px solid #cbd5e1;border-radius:8px;
+                   background:#fff;max-height:180px;overflow-y:auto;">
+
+                <span style="color:#64748b;font-size:13px;">
+                  Loading students...
+                </span>
               </div>
             </div>
 
-            <div class="form-group" style="margin-top: 15px;">
-              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
-                <input type="checkbox" id="fee-use-common-amount"> Apply a common fee amount to all selected students
+            <div class="form-group" style="margin-top:15px;">
+              <label style="display:flex;align-items:center;gap:8px;
+                            cursor:pointer;font-weight:600;">
+
+                <input type="checkbox" id="fee-use-common-amount">
+
+                Apply a common fee amount to all selected students
               </label>
             </div>
 
-            <div id="common-amount-group" class="form-group" style="margin-top: 10px;" hidden>
+            <div id="common-amount-group"
+                 class="form-group"
+                 style="margin-top:10px;" hidden>
+
               <label for="fee-common-amount">Common fee amount (₹) *</label>
-              <input id="fee-common-amount" type="number" min="0.01" step="0.01" placeholder="e.g. 5000">
+
+              <input id="fee-common-amount"
+                     type="number"
+                     min="0.01"
+                     step="0.01"
+                     placeholder="e.g. 5000">
             </div>
 
-            <div id="group-student-amounts" class="form-grid" style="margin-top: 15px;"></div>
+            <div id="group-student-amounts"
+                 class="form-grid"
+                 style="margin-top:15px;"></div>
           </div>
 
           <div class="form-actions">
@@ -329,124 +547,50 @@
         </form>
       </section>
 
-      <!-- TAB 2: PENDING PAYMENTS -->
+      <!-- TAB 2: FEE AND TRANSACTION RECORDS -->
+
       <section class="dashboard-section fee-tab-panel"
-        id="panel-pending" role="tabpanel" aria-labelledby="tab-pending" hidden>
+               id="panel-records"
+               role="tabpanel"
+               aria-labelledby="tab-records"
+               hidden>
 
         <div class="section-heading">
           <div>
-            <h2>Pending Payments</h2>
-            <p>Approve only after verifying the payment in the bank or UPI account.</p>
-          </div>
-        </div>
-
-        <div class="table-container">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Fee</th>
-                <th>Installment</th>
-                <th>Amount</th>
-                <th>Transaction Reference</th>
-                <th>Submitted</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="pending-payments-table-body">
-              <tr><td colspan="7">Loading pending payments...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 3: ALL TRANSACTIONS -->
-      <section class="dashboard-section fee-tab-panel"
-        id="panel-transactions" role="tabpanel"
-        aria-labelledby="tab-transactions" hidden>
-
-        <div class="section-heading">
-          <div>
-            <h2>All Transactions</h2>
-            <p>Payment submissions ordered from newest to oldest.</p>
-          </div>
-        </div>
-
-        <div class="table-toolbar">
-          <div class="form-group">
-            <label for="payment-search">Search transactions</label>
-            <input type="search" id="payment-search"
-              placeholder="Student, fee or transaction reference">
-          </div>
-
-          <div class="form-group">
-            <label for="payment-status-filter">Status</label>
-            <select id="payment-status-filter">
-              <option value="all">All statuses</option>
-              <option value="pending">Pending Review</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="refunded">Refunded</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="table-container">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Date & Time</th>
-                <th>Student</th>
-                <th>Fee</th>
-                <th>Installment</th>
-                <th>Amount</th>
-                <th>Transaction Reference</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="payment-approvals-table-body">
-              <tr><td colspan="7">Loading transactions...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 4: FEE RECORDS -->
-      <section class="dashboard-section fee-tab-panel"
-        id="panel-records" role="tabpanel" aria-labelledby="tab-records" hidden>
-
-        <div class="section-heading">
-          <div>
-            <h2>Student Fee Records</h2>
-            <p>View assigned fees, installment schedules and balances.</p>
+            <h2>Fee &amp; Transaction Records</h2>
+            <p>Select a student to view assigned fees, balances, installment schedules and payment history.</p>
           </div>
         </div>
 
         <div class="table-toolbar">
           <div class="form-group">
             <label for="fee-record-student-filter">Select student</label>
+
             <select id="fee-record-student-filter">
-              <option value="">Choose a student to view fee records</option>
+              <option value="">All students</option>
             </select>
           </div>
 
           <div class="form-group">
             <label for="fee-record-search">Search selected student's fees</label>
-            <input type="search" id="fee-record-search"
-              placeholder="Search fee type or description">
+
+            <input type="search"
+                   id="fee-record-search"
+                   placeholder="Search fee type or description">
           </div>
 
           <div class="form-group">
             <label for="fee-record-status">Fee status</label>
+
             <select id="fee-record-status">
               <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
+              <option value="pending">Assigned / unpaid</option>
+              <option value="pending_review">Review pending</option>
               <option value="partial">Partially paid</option>
               <option value="paid">Paid</option>
             </select>
           </div>
         </div>
-
 
         <div class="table-container">
           <table class="data-table">
@@ -461,32 +605,100 @@
                 <th>Plan</th>
                 <th>Status</th>
                 <th>Installment details</th>
+                <th>Action</th>
               </tr>
             </thead>
+
             <tbody id="fee-records-table-body">
-              <tr><td colspan="8">Loading fee records...</td></tr>
+              <tr>
+                <td colspan="10">Loading fee records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-heading fee-subheading">
+          <div>
+            <h3>Payment Transactions</h3>
+            <p>All payment submissions for the selected student, including approved, rejected and pending review.</p>
+          </div>
+        </div>
+
+        <div class="table-toolbar">
+
+          <div class="form-group">
+            <label for="payment-search">Search transactions</label>
+
+            <input type="search"
+                   id="payment-search"
+                   placeholder="Student, fee or transaction reference">
+          </div>
+
+          <div class="form-group">
+            <label for="payment-status-filter">Status</label>
+
+            <select id="payment-status-filter">
+              <option value="all">All statuses</option>
+              <option value="pending">Pending Review</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Submitted</th>
+                <th>Student</th>
+                <th>Fee</th>
+                <th>Installment</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Payment Date</th>
+                <th>Transaction Reference</th>
+                <th>Status</th>
+                <th>Reviewed</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="payment-approvals-table-body">
+              <tr>
+                <td colspan="11">Loading transactions...</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
       </section>
 
-      <!-- TAB 5: TODAYS DUE PAYMENTS -->
+      <!-- TAB 3: DUE PAYMENTS -->
+
       <section class="dashboard-section fee-tab-panel"
-        id="panel-todays-due" role="tabpanel" aria-labelledby="tab-todays-due" hidden>
+               id="panel-todays-due"
+               role="tabpanel"
+               aria-labelledby="tab-todays-due"
+               hidden>
+
+        <!-- TODAY'S DUE PAYMENTS -->
 
         <div class="section-heading">
           <div>
-            <h2>Todays Due & Overdue Payments</h2>
-            <p>Students with payments due today or overdue (fully paid balances excluded).</p>
+            <h2>Today's Due Payments</h2>
+            <p>Fees and installments due today with an outstanding balance.</p>
           </div>
         </div>
 
         <div class="table-toolbar">
           <div class="form-group">
             <label for="todays-due-search">Search due payments</label>
-            <input type="search" id="todays-due-search"
-              placeholder="Search student name or fee type...">
+
+            <input type="search"
+                   id="todays-due-search"
+                   placeholder="Search student name or fee type...">
           </div>
         </div>
 
@@ -504,21 +716,20 @@
                 <th>Status</th>
               </tr>
             </thead>
+
             <tbody id="todays-due-table-body">
-              <tr><td colspan="8">Loading due payments...</td></tr>
+              <tr>
+                <td colspan="8">Loading due payments...</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
-      </section>
+        <!-- OVERDUE PAYMENTS -->
 
-      <!-- TAB 6: DUE MISS PAYMENT -->
-      <section class="dashboard-section fee-tab-panel"
-        id="panel-due-miss" role="tabpanel" aria-labelledby="tab-due-miss" hidden>
-
-        <div class="section-heading">
+        <div class="section-heading fee-subheading">
           <div>
-            <h2>Due Miss Payment</h2>
+            <h3>Overdue Payments</h3>
             <p>Students who have not paid their fee or installment even after the due date has passed.</p>
           </div>
         </div>
@@ -526,8 +737,10 @@
         <div class="table-toolbar">
           <div class="form-group">
             <label for="due-miss-search">Search missed due payments</label>
-            <input type="search" id="due-miss-search"
-              placeholder="Search student name or fee type...">
+
+            <input type="search"
+                   id="due-miss-search"
+                   placeholder="Search student name or fee type...">
           </div>
         </div>
 
@@ -545,20 +758,62 @@
                 <th>Status</th>
               </tr>
             </thead>
+
             <tbody id="due-miss-table-body">
-              <tr><td colspan="8">Loading missed due payments...</td></tr>
+              <tr>
+                <td colspan="8">Loading missed due payments...</td>
+              </tr>
             </tbody>
           </table>
         </div>
-
       </section>
 
+      <!-- BOTTOM ADVERTISEMENT -->
+
       <div class="edu-ad-slot edu-ad-fitted edu-ad-center"
-        data-ad-type="banner-468"
-        data-ad-mobile-position="bottom"
-        aria-label="Advertisement">
-    </div>
-      
+           data-ad-type="banner-468"
+           data-ad-mobile-position="bottom"
+           aria-label="Advertisement">
+      </div>
+
+      <!-- EDIT FEE / PAYMENT DIALOG -->
+
+      <dialog id="fee-edit-dialog"
+              aria-labelledby="fee-edit-title">
+
+        <h2 id="fee-edit-title">Edit record</h2>
+        <p id="fee-edit-context"></p>
+
+        <form id="fee-edit-form">
+
+          <div id="fee-edit-fields"
+               class="form-grid"></div>
+
+          <div id="fee-edit-installments"></div>
+
+          <p id="fee-edit-message"
+             class="form-message"
+             role="alert"
+             hidden></p>
+
+          <div class="form-actions">
+
+            <button class="btn btn-primary"
+                    type="submit"
+                    data-fees-action="save-edit">
+              Save Changes
+            </button>
+
+            <button class="btn btn-secondary"
+                    id="fee-edit-cancel"
+                    type="button">
+              Cancel
+            </button>
+          </div>
+
+        </form>
+      </dialog>
+
     </main>
   </div>
 </body>
