@@ -196,6 +196,271 @@
         max-width: 100%;
       }
     }
+    /* =========================================
+   ADMIN FEE RECORDS TABLE
+   ========================================= */
+
+/* Main table container */
+#panel-records .table-container:has(> .data-table > #fee-records-table-body) {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Main fee table */
+#panel-records .data-table:has(> #fee-records-table-body) {
+    display: table !important;
+    width: 100%;
+    min-width: 1080px;
+    border-collapse: collapse;
+    table-layout: fixed !important;
+}
+
+/* Main table headers */
+.data-table:has(> #fee-records-table-body) > thead > tr > th {
+    background: #eef2f7;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 14px 10px;
+    border: 1px solid #cbd5e1;
+    text-align: left;
+    vertical-align: middle;
+}
+
+/* Main table cells */
+#fee-records-table-body > tr:not(.fee-installment-row) > td {
+    padding: 16px 10px;
+    border: 1px solid #dbe3ed;
+    background: #ffffff;
+    font-size: 12px;
+    line-height: 1.5;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+/* Column width management */
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(1) {
+    width: 12%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(2) {
+    width: 12%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(3) {
+    width: 9%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(4) {
+    width: 8%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(5) {
+    width: 9%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(6) {
+    width: 9%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(7) {
+    width: 9%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(8) {
+    width: 11%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(9) {
+    width: 8%;
+}
+
+.data-table:has(> #fee-records-table-body) > thead th:nth-child(10) {
+    width: 13%;
+}
+
+/* Align financial amounts */
+#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(3),
+#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(4),
+#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(5) {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Outstanding balance */
+#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(5) {
+    color: #334155;
+}
+
+/* Date, plan and status alignment */
+#fee-records-table-body > tr:not(.fee-installment-row) > td:nth-child(n+6) {
+    text-align: center;
+}
+
+/* Highlight installment parent row */
+#fee-records-table-body > tr:has(+ .fee-installment-row) > td {
+    background: #eff6ff;
+    border-top: 2px solid #93c5fd;
+    font-weight: 600;
+}
+
+/* Hover effect */
+#fee-records-table-body > tr:not(.fee-installment-row):hover > td {
+    background: #f1f5f9;
+}
+
+/* =========================================
+   INSTALLMENT SCHEDULE INNER BOX
+   ========================================= */
+
+#fee-records-table-body > .fee-installment-row > td {
+    padding: 15px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1;
+    border-bottom: 2px solid #94a3b8;
+}
+
+/* Separate installment card */
+#fee-records-table-body .fee-installment-details {
+    padding: 15px;
+    background: #ffffff;
+    border: 1px solid #b6c9e3;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+}
+
+/* Installment heading */
+#fee-records-table-body .fee-installment-details h4 {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    background: #eff6ff;
+    border-radius: 6px;
+    color: #1d4ed8;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* Inner table outline */
+#fee-records-table-body .fee-installment-details .table-container {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    overflow-x: auto;
+}
+
+/* Inner installment table */
+#fee-records-table-body .fee-installment-details .data-table {
+    display: table !important;
+    width: 100%;
+    min-width: 600px;
+    table-layout: fixed !important;
+    border-collapse: collapse;
+}
+
+/* Inner headers */
+#fee-records-table-body .fee-installment-details th {
+    background: #e2e8f0;
+    color: #334155;
+    padding: 12px 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Inner cells */
+#fee-records-table-body .fee-installment-details td {
+    padding: 12px 10px;
+    border: 1px solid #dbe3ed;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 12px;
+    background: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Alternate installment rows */
+#fee-records-table-body .fee-installment-details tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+/* =========================================
+   EDIT AND DELETE BUTTONS
+   ========================================= */
+
+#fee-records-table-body > tr > .fee-action-cell {
+    text-align: center;
+    white-space: normal !important;
+}
+
+#fee-records-table-body .fee-action-cell button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 12px;
+    margin: 3px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#fee-records-table-body button[data-fees-action="edit-fee"] {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+}
+
+#fee-records-table-body button[data-fees-action="delete-fee"] {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+/* =========================================
+   MOBILE VIEW
+   ========================================= */
+
+@media screen and (max-width: 768px) {
+
+    #panel-records {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    #panel-records .table-container:has(> .data-table > #fee-records-table-body) {
+        display: block !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+    }
+
+    .data-table:has(> #fee-records-table-body) {
+        min-width: 1080px !important;
+        display: table !important;
+    }
+
+    .data-table:has(> #fee-records-table-body) tr {
+        display: table-row !important;
+    }
+
+    .data-table:has(> #fee-records-table-body) th,
+    .data-table:has(> #fee-records-table-body) td {
+        display: table-cell !important;
+        font-size: 12px !important;
+    }
+
+    #fee-records-table-body > .fee-installment-row > td {
+        padding: 10px !important;
+    }
+
+    #fee-records-table-body .fee-installment-details {
+        padding: 10px;
+    }
+}
   </style>
 </head>
 
