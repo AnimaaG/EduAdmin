@@ -2407,19 +2407,18 @@ import { onAuthStateChanged } from
         "Payment method",
         record.method || "upi",
         {
-          choices: [
-            ["upi", "UPI"],
-            ["bank-transfer", "Bank transfer"],
+         choices: [
+                  ["upi", "UPI"],
+                  ["bank-transfer", "Bank transfer"],
+                  ["other", "Other"],
 
-            ...(
-              record.method &&
-              !["upi", "bank-transfer"].includes(record.method)
-
-                ? [[record.method, record.method]]
-
-                : []
-            )
-          ]
+                  ...(
+                    record.method &&
+                    !["upi", "bank-transfer", "other"].includes(record.method)
+                      ? [[record.method, record.method]]
+                      : []
+                  )
+                ]
         }
       );
 

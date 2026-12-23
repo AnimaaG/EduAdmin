@@ -738,7 +738,7 @@ async function loadStudentData(user) {
       return;
     }
 
-    if (!["upi", "bank-transfer"].includes(method)) {
+    if (!["upi", "bank-transfer", "other"].includes(method)) {
       showMessage("Select a valid payment method.", "error");
       return;
     }
