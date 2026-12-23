@@ -331,12 +331,9 @@ function renderAssignedFees() {
       const paid = Number(fee.amountPaid) || 0;
       const balance = Math.max(0, total - paid);
 
-      // Check if there is an active pending payment submission for this fee
-      const hasPendingReview = paymentRecords.some(
-        (p) => p.feeId === fee.id && String(p.status).toLowerCase() === "pending_review"
-      );
-
-      const displayStatus = hasPendingReview ? "Pending review" : formatStatus(fee.status);
+      const displayStatus = hasPendingReview(fee.id)
+        ? "Pending review"
+        : formatStatus(fee.status);
 
       [
         fee.feeType || "General",
