@@ -1851,8 +1851,23 @@ import { onAuthStateChanged } from
         ];
 
     return JSON.stringify(
-      fields.map(key => record[key] ?? null)
-    );
+  fields.map(key => record[key] ?? null),
+  (_key, value) => {
+    if (
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value)
+    ) {
+      return Object.fromEntries(
+        Object.keys(value)
+          .sort()
+          .map(key => [key, value[key]])
+      );
+    }
+
+    return value;
+  }
+);
   }
 
   function ensureUnchanged(current, expected, kind) {
@@ -2080,11 +2095,16 @@ import { onAuthStateChanged } from
         error
       );
 
-      const detail = error.code === "permission-denied"
+      const detail =
+  error.code === "permission-denied"
+    ? "You do not have permission to perform this action."
 
-        ? "Firestore denied this change. Check the updated fees and paymentSubmissions rules."
+    : error.code === "unavailable" ||
+      error.code === "deadline-exceeded" ||
+      /connection failed|network|offline/i.test(error.message || "")
+    ? "Unable to connect to the database. Check your internet connection and refresh the records before retrying."
 
-        : error.message || "Could not complete this action.";
+    : error.message || "Could not complete this action.";
 
       if (inEditor) {
 
