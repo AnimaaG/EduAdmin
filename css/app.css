@@ -2296,3 +2296,91 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   border-radius: 9px;
   line-height: 1;
 }
+/* =========================================================
+   CONTACT US SECTION
+========================================================= */
+
+#contact {
+    margin: 40px auto;
+    padding: 45px 24px;
+    max-width: 1100px;
+    background: linear-gradient(135deg, #f5f3ff, #eff6ff);
+    border: 1px solid #ddd6fe;
+    border-radius: 20px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+#contact h2 {
+    font-size: 28px;
+    font-weight: 750;
+    color: #1e293b;
+    margin-bottom: 12px;
+}
+
+#contact p {
+    color: #64748b;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+#contact .secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 22px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: all 0.25s ease;
+}
+
+/* Email button */
+#contact a[href^="mailto:"] {
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+
+/* WhatsApp button */
+#contact a[href*="wa.me"] {
+    color: #15803d;
+    border-color: #bbf7d0;
+}
+
+/* AnimaaG website button */
+#contact a[href="https://animaag.github.io/"] {
+    color: #6d28d9;
+    border-color: #ddd6fe;
+}
+
+#contact .secondary-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+}
+
+#contact p:last-child {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 600px) {
+    #contact {
+        margin: 24px 15px;
+        padding: 30px 16px;
+    }
+
+    #contact h2 {
+        font-size: 24px;
+    }
+
+    #contact .secondary-button {
+        width: 100%;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+    }
+}
