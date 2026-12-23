@@ -2784,7 +2784,7 @@ import { onAuthStateChanged } from
       activateTab("panel-assign");
 
       showMessage(
-        "Fee records and payment submissions loaded from Firebase."
+        "Fee records and payment submissions loaded."
       );
 
     } catch (error) {
