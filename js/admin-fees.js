@@ -8,7 +8,8 @@ import {
   query,
   where,
   writeBatch,
-  updateDoc,
+  runTransaction,
+  getDocsFromServer,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -18,7 +19,7 @@ import { onAuthStateChanged } from
 (() => {
   "use strict";
 
-  const $ = (id) => document.getElementById(id);
+  const $ = id => document.getElementById(id);
 
   const currency = new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -35,9 +36,6 @@ import { onAuthStateChanged } from
 
   const assignmentForm = $("fee-assignment-form");
   const studentSelect = $("fee-student");
-  
-  // const groupSelect = $("fee-group-students");
-  
   const groupContainer = $("fee-group-students-container");
   const useCommonCheckbox = $("fee-use-common-amount");
   const commonAmountGroup = $("common-amount-group");
@@ -49,14 +47,14 @@ import { onAuthStateChanged } from
   const paymentBody = $("payment-approvals-table-body");
   const pendingPaymentBody = $("pending-payments-table-body");
   const feeBody = $("fee-records-table-body");
-  const installmentBody = $("installment-records-table-body");
   const todaysDueBody = $("todays-due-table-body");
   const dueMissBody = $("due-miss-table-body");
   const message = $("fees-message");
-  const isPendingReview = (status) => {
-  const normalized = String(status || "").trim().toLowerCase();
-  return normalized === "pending" || normalized === "pending_review";
-};
+
+  const isPendingReview = status => {
+    const normalized = String(status || "").trim().toLowerCase();
+    return normalized === "pending" || normalized === "pending_review";
+  };
 
   function showMessage(text, type = "info") {
     if (!message) return;
@@ -64,7 +62,10 @@ import { onAuthStateChanged } from
     message.textContent = text;
     message.className = `form-message ${type}`;
     message.hidden = false;
-    message.setAttribute("role", type === "error" ? "alert" : "status");
+    message.setAttribute(
+      "role",
+      type === "error" ? "alert" : "status"
+    );
   }
 
   function money(value) {
@@ -72,21 +73,35 @@ import { onAuthStateChanged } from
   }
 
   function studentName(student) {
-    return student.fullName || student.name || student.email || student.id;
+    return student.fullName ||
+      student.name ||
+      student.email ||
+      student.id;
   }
 
   function dateValue(value) {
     if (!value) return 0;
-    if (typeof value.toMillis === "function") return value.toMillis();
-    if (typeof value.toDate === "function") return value.toDate().getTime();
-    if (value instanceof Date) return value.getTime();
+
+    if (typeof value.toMillis === "function") {
+      return value.toMillis();
+    }
+
+    if (typeof value.toDate === "function") {
+      return value.toDate().getTime();
+    }
+
+    if (value instanceof Date) {
+      return value.getTime();
+    }
 
     const parsed = new Date(value).getTime();
+
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
   function formatDate(value) {
     const timestamp = dateValue(value);
+
     if (!timestamp) return "—";
 
     return new Date(timestamp).toLocaleString("en-IN", {
@@ -100,7 +115,7 @@ import { onAuthStateChanged } from
 
     document.querySelectorAll(
       "[data-fees-action], #fee-assignment-form button"
-    ).forEach((button) => {
+    ).forEach(button => {
       button.disabled = value;
     });
   }
@@ -121,58 +136,92 @@ import { onAuthStateChanged } from
     first.textContent = placeholder;
     select.appendChild(first);
 
-    options.forEach((item) => {
+    options.forEach(item => {
       const option = document.createElement("option");
+
       option.value = item.id;
       option.textContent = studentName(item);
+
       select.appendChild(option);
     });
   }
 
-  // ---------------- TABS ----------------
+  // -----------------------------------------------
+  // TAB MANAGEMENT
+  // -----------------------------------------------
 
   function activateTab(panelId) {
-    document.querySelectorAll("[data-fee-tab]").forEach((button) => {
+    document.querySelectorAll("[data-fee-tab]").forEach(button => {
       const active = button.dataset.feeTab === panelId;
+
       button.setAttribute("aria-selected", String(active));
       button.tabIndex = active ? 0 : -1;
     });
 
-    document.querySelectorAll(".fee-tab-panel").forEach((panel) => {
+    document.querySelectorAll(".fee-tab-panel").forEach(panel => {
       panel.hidden = panel.id !== panelId;
     });
   }
 
-  document.querySelectorAll("[data-fee-tab]").forEach((button) => {
+  document.querySelectorAll("[data-fee-tab]").forEach(button => {
     button.addEventListener("click", () => {
       activateTab(button.dataset.feeTab);
     });
   });
 
-  // ---------------- INSTALLMENT SCHEDULE ----------------
+  // -----------------------------------------------
+  // DATE AND INSTALLMENT CALCULATION
+  // -----------------------------------------------
 
   function dateFromInput(value) {
     if (!value) return null;
 
     const parts = value.split("-").map(Number);
-    if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) {
+
+    if (
+      parts.length !== 3 ||
+      parts.some(part => !Number.isFinite(part))
+    ) {
       return null;
     }
 
-    const date = new Date(parts[0], parts[1] - 1, parts[2], 12);
-    return Number.isNaN(date.getTime()) ? null : date;
+    const date = new Date(
+      parts[0],
+      parts[1] - 1,
+      parts[2],
+      12
+    );
+
+    return Number.isNaN(date.getTime()) ||
+      dateToInput(date) !== value
+      ? null
+      : date;
   }
 
   function dateToInput(date) {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
+
+    const month = String(
+      date.getMonth() + 1
+    ).padStart(2, "0");
+
+    const day = String(
+      date.getDate()
+    ).padStart(2, "0");
+
     return `${year}-${month}-${day}`;
   }
 
   function addMonthsKeepingDay(date, months) {
     const day = date.getDate();
-    const result = new Date(date.getFullYear(), date.getMonth() + months, 1, 12);
+
+    const result = new Date(
+      date.getFullYear(),
+      date.getMonth() + months,
+      1,
+      12
+    );
+
     const lastDay = new Date(
       result.getFullYear(),
       result.getMonth() + 1,
@@ -181,33 +230,51 @@ import { onAuthStateChanged } from
     ).getDate();
 
     result.setDate(Math.min(day, lastDay));
+
     return result;
   }
 
   function buildInstallmentSchedule(totalAmount) {
-    const count = Number($("fee-installment-count")?.value);
-    const frequency = $("fee-installment-frequency")?.value;
-    const firstDate = dateFromInput($("fee-first-installment-date")?.value);
-    const finalDate = dateFromInput($("fee-due-date")?.value);
+    validAmount(totalAmount);
+
+    const count = Number(
+      $("fee-installment-count")?.value
+    );
+
+    const frequency =
+      $("fee-installment-frequency")?.value;
+
+    const firstDate = dateFromInput(
+      $("fee-first-installment-date")?.value
+    );
 
     if (!Number.isInteger(count) || count < 2 || count > 36) {
-      throw new Error("Installment count must be between 2 and 36.");
+      throw new Error(
+        "Installment count must be between 2 and 36."
+      );
     }
 
     if (!["weekly", "monthly"].includes(frequency)) {
-      throw new Error("Select weekly or monthly installment frequency.");
+      throw new Error(
+        "Select weekly or monthly installment frequency."
+      );
     }
 
-    if (!firstDate || !finalDate) {
-      throw new Error("Choose the first installment date and final due date.");
+    if (!firstDate) {
+      throw new Error("Choose the first installment date.");
     }
 
-    if (firstDate > finalDate) {
-      throw new Error("The first installment date cannot be after the final due date.");
+    if (Math.round(totalAmount * 100) < count) {
+      throw new Error("Each installment must be at least ₹0.01.");
     }
 
     const schedule = [];
-    const baseAmount = Math.floor((totalAmount / count) * 100) / 100;
+
+    const baseAmount =
+      Math.floor(
+        Math.round(totalAmount * 100) / count
+      ) / 100;
+
     let allocated = 0;
 
     for (let index = 0; index < count; index += 1) {
@@ -215,23 +282,20 @@ import { onAuthStateChanged } from
 
       if (frequency === "weekly") {
         dueDate = new Date(firstDate);
-        dueDate.setDate(dueDate.getDate() + index * 7);
+
+        dueDate.setDate(
+          dueDate.getDate() + index * 7
+        );
       } else {
         dueDate = addMonthsKeepingDay(firstDate, index);
-      }
-
-      if (dueDate > finalDate) {
-        throw new Error(
-          `The ${count} installments do not fit before the final due date. ` +
-          "Change the count, frequency, first date or final due date."
-        );
       }
 
       const amount = index === count - 1
         ? Math.round((totalAmount - allocated) * 100) / 100
         : baseAmount;
 
-      allocated = Math.round((allocated + amount) * 100) / 100;
+      allocated =
+        Math.round((allocated + amount) * 100) / 100;
 
       schedule.push({
         number: index + 1,
@@ -242,8 +306,13 @@ import { onAuthStateChanged } from
       });
     }
 
-    if (Math.round(allocated * 100) !== Math.round(totalAmount * 100)) {
-      throw new Error("Installment amounts do not equal the total fee.");
+    if (
+      Math.round(allocated * 100) !==
+      Math.round(totalAmount * 100)
+    ) {
+      throw new Error(
+        "Installment amounts do not equal the total fee."
+      );
     }
 
     return schedule;
@@ -251,26 +320,45 @@ import { onAuthStateChanged } from
 
   function renderSchedulePreview() {
     const preview = $("installment-schedule-preview");
+
     if (!preview) return;
 
     preview.replaceChildren();
 
+    const calculated = $("fee-calculated-due-date");
+    calculated.textContent = "";
+
     if (paymentPlan?.value !== "installments") return;
 
-const mode = assignmentMode?.value || "individual";
+    try {
+      const dates = buildInstallmentSchedule(36);
+
+      calculated.textContent =
+        "Final due date: " + dates.at(-1).dueDate;
+    } catch (error) {
+      calculated.textContent = error.message;
+    }
+
+    const mode = assignmentMode?.value || "individual";
     const useCommon = useCommonCheckbox?.checked || false;
-    
+
     let amount = 0;
+
     if (mode === "individual") {
       amount = Number($("fee-individual-amount")?.value);
     } else if (useCommon) {
       amount = Number(commonAmountInput?.value);
     } else {
-      amount = Number(groupAmounts?.querySelector("[data-student-amount]")?.value);
+      amount = Number(
+        groupAmounts?.querySelector(
+          "[data-student-amount]"
+        )?.value
+      );
     }
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      preview.textContent = "Enter a fee amount to preview its schedule.";
+      preview.textContent =
+        "Enter a fee amount to preview its schedule.";
       return;
     }
 
@@ -280,8 +368,9 @@ const mode = assignmentMode?.value || "individual";
       const thead = document.createElement("thead");
       const headerRow = document.createElement("tr");
 
-      ["Installment", "Due date", "Amount"].forEach((heading) => {
+      ["Installment", "Due date", "Amount"].forEach(heading => {
         const th = document.createElement("th");
+
         th.textContent = heading;
         headerRow.appendChild(th);
       });
@@ -291,71 +380,106 @@ const mode = assignmentMode?.value || "individual";
 
       const tbody = document.createElement("tbody");
 
-      schedule.forEach((item) => {
+      schedule.forEach(item => {
         const row = document.createElement("tr");
+
         row.appendChild(makeCell(item.number));
         row.appendChild(makeCell(item.dueDate));
         row.appendChild(makeCell(money(item.amount)));
+
         tbody.appendChild(row);
       });
 
       table.appendChild(tbody);
       preview.appendChild(table);
+
     } catch (error) {
       preview.textContent = error.message;
     }
   }
 
   function updatePlanVisibility() {
-    const isInstallmentPlan = paymentPlan?.value === "installments";
+    const isInstallmentPlan =
+      paymentPlan?.value === "installments";
+
     const fields = $("installment-plan-fields");
 
     if (fields) fields.hidden = !isInstallmentPlan;
+
+    $("fee-final-due-group").hidden = isInstallmentPlan;
+    $("fee-due-date").required = !isInstallmentPlan;
+    $("fee-due-date").disabled = isInstallmentPlan;
 
     [
       $("fee-installment-count"),
       $("fee-installment-frequency"),
       $("fee-first-installment-date")
-    ].forEach((field) => {
-      if (field) field.required = isInstallmentPlan;
+    ].forEach(field => {
+      if (field) {
+        field.required = isInstallmentPlan;
+        field.disabled = !isInstallmentPlan;
+      }
     });
 
     renderSchedulePreview();
   }
 
-  // ---------------- ASSIGNMENT FORM ----------------
+  // -----------------------------------------------
+  // INDIVIDUAL AND GROUP FEE ASSIGNMENT
+  // -----------------------------------------------
 
-function renderGroupAmounts() {
+  function renderGroupAmounts() {
     if (!groupAmounts || !groupContainer) return;
 
     const useCommon = useCommonCheckbox?.checked || false;
-    if (commonAmountGroup) commonAmountGroup.hidden = !useCommon;
-    if (commonAmountInput) commonAmountInput.required = useCommon;
 
-    const checkedBoxes = groupContainer.querySelectorAll('input[name="groupStudentCheckbox"]:checked');
-    const selectedIds = Array.from(checkedBoxes).map((cb) => cb.value).filter(Boolean);
+    if (commonAmountGroup) {
+      commonAmountGroup.hidden = !useCommon;
+    }
+
+    if (commonAmountInput) {
+      commonAmountInput.required =
+        useCommon && assignmentMode.value === "group";
+
+      commonAmountInput.disabled =
+        !commonAmountInput.required;
+    }
+
+    const checkedBoxes = groupContainer.querySelectorAll(
+      'input[name="groupStudentCheckbox"]:checked'
+    );
+
+    const selectedIds = Array.from(checkedBoxes)
+      .map(cb => cb.value)
+      .filter(Boolean);
 
     const previous = new Map(
-      Array.from(groupAmounts.querySelectorAll("[data-student-amount]"))
-        .map((input) => [input.dataset.studentAmount, input.value])
+      Array.from(
+        groupAmounts.querySelectorAll("[data-student-amount]")
+      ).map(input => [
+        input.dataset.studentAmount,
+        input.value
+      ])
     );
 
     groupAmounts.replaceChildren();
 
     if (!selectedIds.length) {
-      groupAmounts.textContent = "Select students to enter their individual amounts.";
+      groupAmounts.textContent =
+        "Select students to enter their individual amounts.";
+
       renderSchedulePreview();
       return;
     }
 
-    // If common amount is enabled, we don't need individual inputs
     if (useCommon) {
       renderSchedulePreview();
       return;
     }
 
-    selectedIds.forEach((id) => {
-      const student = students.find((item) => item.id === id);
+    selectedIds.forEach(id => {
+      const student = students.find(item => item.id === id);
+
       if (!student) return;
 
       const row = document.createElement("div");
@@ -365,16 +489,22 @@ function renderGroupAmounts() {
       label.textContent = `${studentName(student)} — amount (₹)`;
 
       const input = document.createElement("input");
+
       input.type = "number";
       input.min = "0.01";
       input.step = "0.01";
-      input.required = true;
+
+      input.required = assignmentMode.value === "group";
+      input.disabled = assignmentMode.value !== "group";
+
       input.dataset.studentAmount = id;
       input.id = `group-amount-${id}`;
       input.value = previous.get(id) || "";
+
       input.addEventListener("input", renderSchedulePreview);
 
       label.htmlFor = input.id;
+
       row.append(label, input);
       groupAmounts.appendChild(row);
     });
@@ -384,19 +514,35 @@ function renderGroupAmounts() {
 
   function updateModeVisibility() {
     const mode = assignmentMode?.value || "individual";
+
     const individual = $("individual-fee-fields");
     const group = $("group-fee-fields");
 
-    if (individual) individual.hidden = mode !== "individual";
-    if (group) group.hidden = mode !== "group";
-
-    if (studentSelect) studentSelect.required = mode === "individual";
-
-    const individualAmount = $("fee-individual-amount");
-    if (individualAmount) {
-      individualAmount.required = mode === "individual";
+    if (individual) {
+      individual.hidden = mode !== "individual";
     }
 
+    if (group) {
+      group.hidden = mode !== "group";
+    }
+
+    if (studentSelect) {
+      studentSelect.required = mode === "individual";
+      studentSelect.disabled = mode !== "individual";
+    }
+
+    const individualAmount = $("fee-individual-amount");
+
+    if (individualAmount) {
+      individualAmount.required = mode === "individual";
+      individualAmount.disabled = mode !== "individual";
+    }
+
+    group?.querySelectorAll("input").forEach(input => {
+      input.disabled = mode !== "group";
+    });
+
+    renderGroupAmounts();
     renderSchedulePreview();
   }
 
@@ -410,44 +556,58 @@ function renderGroupAmounts() {
 
     const snapshot = await getDocs(q);
 
-    students = snapshot.docs.map((item) => ({
+    students = snapshot.docs.map(item => ({
       id: item.id,
       ...item.data()
-    })).sort((a, b) => studentName(a).localeCompare(studentName(b)));
+    })).sort((a, b) =>
+      studentName(a).localeCompare(studentName(b))
+    );
 
-        setSelectOptions(studentSelect, students, "Choose a student");
-        // setSelectOptions(groupSelect, students, "Choose students");
-        renderGroupStudentCheckboxes();
-        setSelectOptions(
-          $("fee-record-student-filter"),
-          students,
-          "Choose a student to view fee records"
-        );
+    setSelectOptions(
+      studentSelect,
+      students,
+      "Choose a student"
+    );
 
-        renderGroupAmounts();
+    renderGroupStudentCheckboxes();
+    refreshStudentFilter();
+    renderGroupAmounts();
   }
 
   function renderGroupStudentCheckboxes() {
     if (!groupContainer) return;
 
+    groupContainer.replaceChildren();
+
     if (!students.length) {
-      groupContainer.innerHTML = '<span style="color: #64748b; font-size: 13px;">No active students available.</span>';
+      const empty = document.createElement("span");
+      empty.style.cssText = "color:#64748b;font-size:13px;";
+      empty.textContent = "No active students available.";
+
+      groupContainer.appendChild(empty);
       return;
     }
 
-    groupContainer.replaceChildren();
-
-    students.forEach((student) => {
+    students.forEach(student => {
       const wrapper = document.createElement("label");
-      wrapper.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer;";
+
+      wrapper.style.cssText =
+        "display:flex;align-items:center;gap:8px;" +
+        "font-size:13px;color:#334155;cursor:pointer;";
 
       const checkbox = document.createElement("input");
+
       checkbox.type = "checkbox";
       checkbox.name = "groupStudentCheckbox";
       checkbox.value = student.id;
-      checkbox.addEventListener("change", renderGroupAmounts);
+
+      checkbox.addEventListener(
+        "change",
+        renderGroupAmounts
+      );
 
       const textSpan = document.createElement("span");
+
       textSpan.textContent = studentName(student);
 
       wrapper.append(checkbox, textSpan);
@@ -455,7 +615,14 @@ function renderGroupAmounts() {
     });
   }
 
-  function buildFeePayload(student, amount, feeType, description, dueDate, schedule) {
+  function buildFeePayload(
+    student,
+    amount,
+    feeType,
+    description,
+    dueDate,
+    schedule
+  ) {
     return {
       academyId,
       studentId: student.id,
@@ -465,12 +632,21 @@ function renderGroupAmounts() {
       amount,
       amountPaid: 0,
       dueDate,
-      paymentPlan: schedule ? "installments" : "full",
+
+      paymentPlan: schedule
+        ? "installments"
+        : "full",
+
       installmentFrequency: schedule
         ? $("fee-installment-frequency").value
         : null,
-      installmentCount: schedule ? schedule.length : 0,
+
+      installmentCount: schedule
+        ? schedule.length
+        : 0,
+
       installments: schedule || [],
+
       status: "pending",
       createdBy: adminUid,
       createdAt: serverTimestamp(),
@@ -481,33 +657,63 @@ function renderGroupAmounts() {
   async function assignFees(event) {
     event.preventDefault();
 
-    if (busy || !assignmentForm.reportValidity()) return;
+    if (
+      busy ||
+      !academyId ||
+      !adminUid ||
+      !assignmentForm.reportValidity()
+    ) return;
 
     const mode = assignmentMode.value;
     const feeType = $("fee-type").value.trim();
-    const description = $("fee-description").value.trim();
+
+    const description =
+      $("fee-description").value.trim();
+
     const dueDate = $("fee-due-date").value;
 
-    if (!feeType || !dueDate) {
-      showMessage("Enter a fee type and final due date.", "error");
+    if (
+      !feeType ||
+      (paymentPlan.value !== "installments" && !dueDate)
+    ) {
+      showMessage(
+        "Enter a fee type and the required due date.",
+        "error"
+      );
+
       return;
     }
 
     let assignments = [];
 
     if (mode === "individual") {
-      const student = students.find((item) => item.id === studentSelect.value);
-      const amount = Number($("fee-individual-amount").value);
+      const student = students.find(
+        item => item.id === studentSelect.value
+      );
+
+      const amount = Number(
+        $("fee-individual-amount").value
+      );
 
       if (!student || !Number.isFinite(amount) || amount <= 0) {
-        showMessage("Choose a student and enter a positive amount.", "error");
+        showMessage(
+          "Choose a student and enter a positive amount.",
+          "error"
+        );
+
         return;
       }
 
       assignments = [{ student, amount }];
+
     } else {
-      const checkedBoxes = groupContainer.querySelectorAll('input[name="groupStudentCheckbox"]:checked');
-      const selectedIds = Array.from(checkedBoxes).map((cb) => cb.value).filter(Boolean);
+      const checkedBoxes = groupContainer.querySelectorAll(
+        'input[name="groupStudentCheckbox"]:checked'
+      );
+
+      const selectedIds = Array.from(checkedBoxes)
+        .map(cb => cb.value)
+        .filter(Boolean);
 
       if (!selectedIds.length) {
         showMessage("Select at least one student.", "error");
@@ -517,13 +723,21 @@ function renderGroupAmounts() {
       const useCommon = useCommonCheckbox?.checked || false;
       const commonAmt = Number(commonAmountInput?.value);
 
-      if (useCommon && (!Number.isFinite(commonAmt) || commonAmt <= 0)) {
-        showMessage("Enter a valid common fee amount.", "error");
+      if (
+        useCommon &&
+        (!Number.isFinite(commonAmt) || commonAmt <= 0)
+      ) {
+        showMessage(
+          "Enter a valid common fee amount.",
+          "error"
+        );
+
         return;
       }
 
-      assignments = selectedIds.map((id) => {
-        const student = students.find((item) => item.id === id);
+      assignments = selectedIds.map(id => {
+        const student = students.find(item => item.id === id);
+
         let amount = 0;
 
         if (useCommon) {
@@ -532,29 +746,48 @@ function renderGroupAmounts() {
           const input = groupAmounts.querySelector(
             `[data-student-amount="${CSS.escape(id)}"]`
           );
+
           amount = Number(input?.value);
         }
 
         return { student, amount };
       });
 
-      if (assignments.some((item) =>
-        !item.student || !Number.isFinite(item.amount) || item.amount <= 0
-      )) {
-        showMessage("Enter a valid amount for every selected student.", "error");
+      if (
+        assignments.some(item =>
+          !item.student ||
+          !Number.isFinite(item.amount) ||
+          item.amount <= 0
+        )
+      ) {
+        showMessage(
+          "Enter a valid amount for every selected student.",
+          "error"
+        );
+
         return;
       }
     }
 
-    const useInstallments = paymentPlan?.value === "installments";
+    const useInstallments =
+      paymentPlan?.value === "installments";
+
     const schedules = new Map();
 
     try {
+      assignments.forEach(item => validAmount(item.amount));
+
+      if (!useInstallments) validDate(dueDate);
+
       if (useInstallments) {
         for (const item of assignments) {
-          schedules.set(item.student.id, buildInstallmentSchedule(item.amount));
+          schedules.set(
+            item.student.id,
+            buildInstallmentSchedule(item.amount)
+          );
         }
       }
+
     } catch (error) {
       showMessage(error.message, "error");
       return;
@@ -563,10 +796,22 @@ function renderGroupAmounts() {
     setBusy(true);
 
     try {
+      if (assignments.length > 500) {
+        throw new Error(
+          "Assign fees to at most 500 students at once."
+        );
+      }
+
       const batch = writeBatch(db);
 
       assignments.forEach(({ student, amount }) => {
         const feeRef = doc(collection(db, "fees"));
+
+        const schedule = schedules.get(student.id) || null;
+
+        const finalDueDate =
+          schedule?.at(-1).dueDate || dueDate;
+
         batch.set(
           feeRef,
           buildFeePayload(
@@ -574,8 +819,8 @@ function renderGroupAmounts() {
             amount,
             feeType,
             description,
-            dueDate,
-            schedules.get(student.id) || null
+            finalDueDate,
+            schedule
           )
         );
       });
@@ -583,258 +828,227 @@ function renderGroupAmounts() {
       await batch.commit();
 
       assignmentForm.reset();
+
       updateModeVisibility();
       updatePlanVisibility();
       renderGroupAmounts();
 
-      await loadFees();
+      try {
+        await reloadRecords();
 
-      showMessage(
-        `${assignments.length} fee assignment(s) created successfully.`,
-        "success"
-      );
+        showMessage(
+          `${assignments.length} fee assignment(s) created successfully.`,
+          "success"
+        );
+
+      } catch (error) {
+        console.error("Fee records refresh failed:", error);
+
+        showMessage(
+          "Fees created. Refresh the page to see updated records.",
+          "info"
+        );
+      }
+
     } catch (error) {
       console.error("Fee assignment failed:", error);
+
       showMessage(
         error.code === "permission-denied"
           ? "Firestore denied this fee assignment. Check the fees collection rules."
-          : "Could not assign fees. Check the browser console and try again.",
+          : error.message || "Could not assign fees. Please try again.",
         "error"
       );
+
     } finally {
       setBusy(false);
     }
   }
 
-  // ---------------- LOAD RECORDS ----------------
+  // -----------------------------------------------
+  // AMOUNT VALIDATION AND STATUS MANAGEMENT
+  // -----------------------------------------------
 
-async function loadFees() {
-    const q = query(
-      collection(db, "fees"),
-      where("academyId", "==", academyId)
-    );
+  const cents = value => Math.round(Number(value) * 100);
 
-    const snapshot = await getDocs(q);
-    fees = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  const rupees = value => value / 100;
 
-        renderFees();
-        renderTodaysDuePayments();
-        renderDueMissPayments();
-        updateSummary();
+  const feeStatus = (paid, total) =>
+    paid >= total
+      ? "paid"
+      : paid > 0
+        ? "partial"
+        : "pending";
+
+  const statusLabel = status => ({
+    pending: "Assigned / unpaid",
+    unpaid: "Assigned / unpaid",
+    partial: "Partially paid",
+    paid: "Paid",
+    pending_review: "Pending review",
+    approved: "Approved",
+    rejected: "Rejected",
+    refunded: "Refunded"
+  })[status] || status || "—";
+
+  function paymentStatusLabel(status) {
+    return isPendingReview(status)
+      ? "Pending review"
+      : statusLabel(status);
   }
 
-function renderTodaysDuePayments() {
-    if (!todaysDueBody) return;
+  function validAmount(value) {
+    const number = Number(value);
 
-    todaysDueBody.replaceChildren();
-
-    // Use local calendar date instead of UTC to avoid timezone offset mismatches
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const term = ($("todays-due-search")?.value || "").trim().toLowerCase();
-
-    // Filter fees where due date is today or earlier, and balance > 0 (not fully paid)
-    const dueItems = [];
-
-    fees.forEach((fee) => {
-      const total = Number(fee.amount) || 0;
-      const paid = Number(fee.amountPaid) || 0;
-      const balance = Math.max(0, total - paid);
-
-      // Exclude fully paid fees
-      if (balance <= 0 || fee.status === "paid") return;
-
-      if (fee.paymentPlan === "installments" && Array.isArray(fee.installments)) {
-        fee.installments.forEach((inst) => {
-          const instPaid = Number(inst.amountPaid) || 0;
-          const instTotal = Number(inst.amount) || 0;
-          const instBalance = Math.max(0, instTotal - instPaid);
-
-          if (instBalance > 0 && inst.dueDate && inst.dueDate <= todayStr) {
-            dueItems.push({
-              studentName: fee.studentName,
-              feeType: `${fee.feeType} (Inst. #${inst.number})`,
-              amount: instTotal,
-              amountPaid: instPaid,
-              balance: instBalance,
-              dueDate: inst.dueDate,
-              paymentPlan: "Installment",
-              status: inst.status || "pending"
-            });
-          }
-        });
-      } else {
-        if (fee.dueDate && fee.dueDate <= todayStr) {
-          dueItems.push({
-            studentName: fee.studentName,
-            feeType: fee.feeType || "General",
-            amount: total,
-            amountPaid: paid,
-            balance: balance,
-            dueDate: fee.dueDate,
-            paymentPlan: "Full payment",
-            status: fee.status || "pending"
-          });
-        }
-      }
-    });
-
-    const filtered = dueItems.filter((item) => {
-      const searchable = [item.studentName, item.feeType].join(" ").toLowerCase();
-      return searchable.includes(term);
-    });
-
-    if (!filtered.length) {
-      const row = document.createElement("tr");
-      const cell = makeCell("No payment dues or overdues for today.");
-      cell.colSpan = 8;
-      row.appendChild(cell);
-      todaysDueBody.appendChild(row);
-      return;
+    if (
+      !Number.isFinite(number) ||
+      number <= 0 ||
+      !Number.isSafeInteger(cents(number)) ||
+      Math.abs(number * 100 - cents(number)) > 0.00001
+    ) {
+      throw new Error(
+        "Enter a positive amount with no more than two decimal places."
+      );
     }
 
-    filtered.forEach((item) => {
-      const row = document.createElement("tr");
-      [
-        item.studentName || "—",
-        item.feeType || "—",
-        money(item.amount),
-        money(item.amountPaid),
-        money(item.balance),
-        item.dueDate || "—",
-        item.paymentPlan,
-        item.status
-      ].forEach((val) => row.appendChild(makeCell(val)));
-
-      todaysDueBody.appendChild(row);
-    });
+    return cents(number);
   }
 
-  function renderDueMissPayments() {
-    if (!dueMissBody) return;
+  function validDate(value) {
+    const date = dateFromInput(value);
 
-    dueMissBody.replaceChildren();
+    if (!date || dateToInput(date) !== value) {
+      throw new Error("Select a valid due/payment date.");
+    }
 
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const term = ($("due-miss-search")?.value || "").trim().toLowerCase();
+    return value;
+  }
 
-    const missedItems = [];
+  // -----------------------------------------------
+  // LOAD RECORDS AND UPDATE FINANCIAL OVERVIEW
+  // -----------------------------------------------
 
-    fees.forEach((fee) => {
-      const total = Number(fee.amount) || 0;
-      const paid = Number(fee.amountPaid) || 0;
-      const balance = Math.max(0, total - paid);
+  function refreshStudentFilter() {
+    const select = $("fee-record-student-filter");
 
-      if (balance <= 0 || fee.status === "paid") return;
+    if (!select) return;
 
-      if (fee.paymentPlan === "installments" && Array.isArray(fee.installments)) {
-        fee.installments.forEach((inst) => {
-          const instPaid = Number(inst.amountPaid) || 0;
-          const instTotal = Number(inst.amount) || 0;
-          const instBalance = Math.max(0, instTotal - instPaid);
+    const previous = select.value;
 
-          if (instBalance > 0 && inst.dueDate && inst.dueDate < todayStr) {
-            missedItems.push({
-              studentName: fee.studentName,
-              feeType: `${fee.feeType} (Inst. #${inst.number})`,
-              amount: instTotal,
-              amountPaid: instPaid,
-              balance: instBalance,
-              dueDate: inst.dueDate,
-              paymentPlan: "Installment",
-              status: "missed"
-            });
-          }
-        });
-      } else if (fee.dueDate && fee.dueDate < todayStr) {
-        missedItems.push({
-          studentName: fee.studentName,
-          feeType: fee.feeType || "General",
-          amount: total,
-          amountPaid: paid,
-          balance,
-          dueDate: fee.dueDate,
-          paymentPlan: "Full payment",
-          status: "missed"
+    const all = new Map(
+      students.map(student => [student.id, student])
+    );
+
+    [...fees, ...payments].forEach(record => {
+      if (record.studentId && !all.has(record.studentId)) {
+        all.set(record.studentId, {
+          id: record.studentId,
+          fullName: record.studentName || record.studentId
         });
       }
     });
 
-    const filtered = missedItems
-      .filter((item) => {
-        const searchable = [item.studentName, item.feeType].join(" ").toLowerCase();
-        return searchable.includes(term);
-      })
-      .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+    setSelectOptions(
+      select,
 
-    if (!filtered.length) {
-      const row = document.createElement("tr");
-      const cell = makeCell("No missed due payments found.");
-      cell.colSpan = 8;
-      row.appendChild(cell);
-      dueMissBody.appendChild(row);
-      return;
-    }
+      [...all.values()].sort((a, b) =>
+        studentName(a).localeCompare(studentName(b))
+      ),
 
-    filtered.forEach((item) => {
-      const row = document.createElement("tr");
-      [
-        item.studentName || "—",
-        item.feeType || "—",
-        money(item.amount),
-        money(item.amountPaid),
-        money(item.balance),
-        item.dueDate || "—",
-        item.paymentPlan,
-        item.status
-      ].forEach((val) => row.appendChild(makeCell(val)));
-
-      dueMissBody.appendChild(row);
-    });
-  }
-
-  async function loadPayments() {
-    const q = query(
-      collection(db, "paymentSubmissions"),
-      where("academyId", "==", academyId)
+      "All students"
     );
 
-    const snapshot = await getDocs(q);
-    payments = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+    if (all.has(previous)) {
+      select.value = previous;
+    }
+  }
 
+  async function reloadRecords() {
+    const [feeSnapshot, paymentSnapshot] = await Promise.all([
+      getDocsFromServer(
+        query(
+          collection(db, "fees"),
+          where("academyId", "==", academyId)
+        )
+      ),
+
+      getDocsFromServer(
+        query(
+          collection(db, "paymentSubmissions"),
+          where("academyId", "==", academyId)
+        )
+      )
+    ]);
+
+    fees = feeSnapshot.docs.map(item => ({
+      ...item.data(),
+      id: item.id
+    }));
+
+    payments = paymentSnapshot.docs.map(item => ({
+      ...item.data(),
+      id: item.id
+    }));
+
+    refreshStudentFilter();
+    renderAll();
+  }
+
+  function renderAll() {
+    renderFees();
     renderPayments();
     renderPendingPayments();
+    renderTodaysDuePayments();
+    renderDueMissPayments();
     updateSummary();
   }
 
   function updateSummary() {
     const totalAssigned = fees.reduce(
-      (sum, fee) => sum + (Number(fee.amount) || 0), 0
+      (sum, fee) => sum + (Number(fee.amount) || 0),
+      0
     );
 
     const totalPaid = fees.reduce(
-      (sum, fee) => sum + (Number(fee.amountPaid) || 0), 0
+      (sum, fee) => sum + (Number(fee.amountPaid) || 0),
+      0
     );
 
-    const pending = payments.filter((payment) => isPendingReview(payment.status));
-    const rejected = payments.filter((payment) => payment.status === "rejected");
+    const pending = payments.filter(
+      payment => isPendingReview(payment.status)
+    );
+
+    const rejected = payments.filter(
+      payment => payment.status === "rejected"
+    );
 
     const pendingAmount = pending.reduce(
-      (sum, payment) => sum + (Number(payment.amount) || 0), 0
+      (sum, payment) => sum + (Number(payment.amount) || 0),
+      0
     );
 
     const rejectedAmount = rejected.reduce(
-      (sum, payment) => sum + (Number(payment.amount) || 0), 0
+      (sum, payment) => sum + (Number(payment.amount) || 0),
+      0
     );
 
     const values = {
       "total-fees-assigned": money(totalAssigned),
+
       "total-fees-collected": money(totalPaid),
-      "total-fees-outstanding": money(Math.max(0, totalAssigned - totalPaid)),
+
+      "total-fees-outstanding": money(
+        Math.max(0, totalAssigned - totalPaid)
+      ),
+
       "pending-review-amount": money(pendingAmount),
+
       "rejected-payment-amount": money(rejectedAmount),
+
       "pending-approvals-count": String(pending.length),
+
+      "pending-review-box-count": String(pending.length),
+
       "rejected-payments-count": String(rejected.length)
     };
 
@@ -843,468 +1057,1698 @@ function renderTodaysDuePayments() {
     });
   }
 
- 
-  function createInstallmentDetails(fee) {
-    const installments = Array.isArray(fee.installments)
-      ? fee.installments
-      : [];
+  // -----------------------------------------------
+  // TABLE FUNCTIONS
+  // -----------------------------------------------
 
+  function emptyRow(body, columns, text) {
+    const row = document.createElement("tr");
+    const cell = makeCell(text);
+
+    cell.colSpan = columns;
+
+    row.appendChild(cell);
+    body.appendChild(row);
+  }
+
+  function addRow(body, values) {
+    const row = document.createElement("tr");
+
+    values.forEach(value => {
+      row.appendChild(makeCell(value));
+    });
+
+    body.appendChild(row);
+
+    return row;
+  }
+
+  function hasPending(fee, installmentNumber = null) {
+    return payments.some(payment =>
+      payment.feeId === fee.id &&
+      payment.studentId === fee.studentId &&
+      isPendingReview(payment.status) &&
+      (
+        installmentNumber === null ||
+        Number(payment.installmentNumber) === Number(installmentNumber)
+      )
+    );
+  }
+
+  function actualStatus(fee, installment = null) {
+    const record = installment || fee;
+
+    const state = feeStatus(
+      cents(record.amountPaid || 0),
+      cents(record.amount || 0)
+    );
+
+    return statusLabel(state) +
+      (
+        hasPending(fee, installment ? installment.number : null)
+          ? " · Pending review"
+          : ""
+      );
+  }
+
+  function effectiveDueDate(fee) {
+    if (
+      fee.paymentPlan === "installments" &&
+      fee.installments?.length
+    ) {
+      return fee.installments
+        .map(item => item.dueDate)
+        .filter(Boolean)
+        .sort()
+        .at(-1) || fee.dueDate;
+    }
+
+    return fee.dueDate;
+  }
+
+  // -----------------------------------------------
+  // TODAY'S DUE AND OVERDUE PAYMENTS
+  // -----------------------------------------------
+
+  function renderDueList(body, searchId, overdue) {
+    body.replaceChildren();
+
+    const today = dateToInput(new Date());
+
+    const term = ($(searchId)?.value || "")
+      .trim()
+      .toLowerCase();
+
+    const items = [];
+
+    fees.forEach(fee => {
+      if (
+        cents(fee.amount || 0) <=
+        cents(fee.amountPaid || 0)
+      ) {
+        return;
+      }
+
+      const installmentPlan =
+        fee.paymentPlan === "installments" &&
+        fee.installments?.length;
+
+      const entries = installmentPlan
+        ? fee.installments
+        : [fee];
+
+      entries.forEach(entry => {
+        const balance =
+          cents(entry.amount || 0) -
+          cents(entry.amountPaid || 0);
+
+        const date = entry.dueDate;
+
+        if (
+          balance <= 0 ||
+          !date ||
+          !(overdue ? date < today : date === today)
+        ) return;
+
+        const type =
+          (fee.feeType || "General") +
+          (
+            installmentPlan
+              ? ` (Inst. #${entry.number})`
+              : ""
+          );
+
+        if (
+          !(fee.studentName + " " + type)
+            .toLowerCase()
+            .includes(term)
+        ) return;
+
+        items.push({
+          date,
+
+          values: [
+            fee.studentName || "—",
+            type,
+            money(entry.amount),
+            money(entry.amountPaid),
+            money(rupees(balance)),
+            date,
+            installmentPlan ? "Installment" : "One-time",
+
+            (overdue ? "Overdue · " : "") +
+            actualStatus(
+              fee,
+              installmentPlan ? entry : null
+            )
+          ]
+        });
+      });
+    });
+
+    items.sort((a, b) => a.date.localeCompare(b.date));
+
+    items.forEach(item => {
+      addRow(body, item.values);
+    });
+
+    if (!items.length) {
+      emptyRow(
+        body,
+        8,
+
+        overdue
+          ? "No overdue payments."
+          : "No outstanding payments due today."
+      );
+    }
+  }
+
+  function renderTodaysDuePayments() {
+    renderDueList(
+      todaysDueBody,
+      "todays-due-search",
+      false
+    );
+  }
+
+  function renderDueMissPayments() {
+    renderDueList(
+      dueMissBody,
+      "due-miss-search",
+      true
+    );
+  }
+
+  // -----------------------------------------------
+  // INSTALLMENT DETAILS
+  // -----------------------------------------------
+
+  function createInstallmentDetails(fee) {
     const wrapper = document.createElement("div");
     wrapper.className = "fee-installment-details";
 
-    if (fee.paymentPlan !== "installments" || installments.length === 0) {
-      wrapper.textContent = "No installment schedule";
-      return wrapper;
-    }
-
     const heading = document.createElement("h4");
-    heading.textContent = `Installment Schedule (${installments.length})`;
-    wrapper.appendChild(heading);
+    heading.textContent = "Installment Schedule";
 
-    const tableContainer = document.createElement("div");
-    tableContainer.className = "table-container";
+    const container = document.createElement("div");
+    container.className = "table-container";
 
     const table = document.createElement("table");
     table.className = "data-table";
 
-    const thead = document.createElement("thead");
-    const headerRow = document.createElement("tr");
+    const head = document.createElement("thead");
+    const tr = document.createElement("tr");
 
     [
       "Installment",
-      "Due Date",
+      "Due date",
       "Scheduled",
       "Paid",
       "Balance",
       "Status"
-    ].forEach((headingText) => {
+    ].forEach(label => {
       const th = document.createElement("th");
-      th.textContent = headingText;
-      headerRow.appendChild(th);
+
+      th.textContent = label;
+      tr.appendChild(th);
     });
 
-    thead.appendChild(headerRow);
-    table.appendChild(thead);
+    head.appendChild(tr);
 
-    const tbody = document.createElement("tbody");
+    const body = document.createElement("tbody");
 
-    installments.forEach((item) => {
-      const scheduled = Math.round((Number(item.amount) || 0) * 100) / 100;
-      const paid = Math.round((Number(item.amountPaid) || 0) * 100) / 100;
-      const balance = Math.max(0, Math.round((scheduled - paid) * 100) / 100);
+    fee.installments.forEach(item => {
+      addRow(body, [
+        item.number,
+        item.dueDate,
+        money(item.amount),
+        money(item.amountPaid),
 
-      const status =
-        balance <= 0
-          ? "Paid"
-          : paid > 0
-            ? "Partial"
-            : "Pending";
+        money(
+          rupees(
+            Math.max(
+              0,
+              cents(item.amount) -
+              cents(item.amountPaid || 0)
+            )
+          )
+        ),
 
-      const row = document.createElement("tr");
-
-      [
-        item.number ?? "—",
-        item.dueDate || "—",
-        money(scheduled),
-        money(paid),
-        money(balance),
-        status
-      ].forEach((value) => row.appendChild(makeCell(value)));
-
-      tbody.appendChild(row);
+        actualStatus(fee, item)
+      ]);
     });
 
-    table.appendChild(tbody);
-    tableContainer.appendChild(table);
-    wrapper.appendChild(tableContainer);
+    table.append(head, body);
+    container.appendChild(table);
+    wrapper.append(heading, container);
 
     return wrapper;
   }
 
-  function renderFees() {
-    if (!feeBody) return;
+  function selectedStudent(record) {
+    const studentId = $("fee-record-student-filter").value;
 
-    feeBody.replaceChildren();
-
-    const selectedStudentId =
-      $("fee-record-student-filter")?.value || "";
-
-    const term = ($("fee-record-search")?.value || "")
-      .trim()
-      .toLowerCase();
-
-    const statusFilter = $("fee-record-status")?.value || "all";
-
-    if (!selectedStudentId) {
-      const row = document.createElement("tr");
-      const cell = makeCell(
-        "Choose a student above to view their fee records and installment schedules."
-      );
-      cell.colSpan = 9;
-      row.appendChild(cell);
-      feeBody.appendChild(row);
-      return;
-    }
-
-    const visible = fees
-      .filter((fee) => {
-        const searchable = [
-          fee.feeType,
-          fee.description,
-          fee.status
-        ].join(" ").toLowerCase();
-
-        return (
-          fee.studentId === selectedStudentId &&
-          searchable.includes(term) &&
-          (statusFilter === "all" || fee.status === statusFilter)
-        );
-      })
-      .sort((a, b) => dateValue(b.createdAt) - dateValue(a.createdAt));
-
-    if (!visible.length) {
-      const row = document.createElement("tr");
-      const cell = makeCell("No matching fee records for this student.");
-      cell.colSpan = 9;
-      row.appendChild(cell);
-      feeBody.appendChild(row);
-      return;
-    }
-
-    visible.forEach((fee) => {
-      const row = document.createElement("tr");
-
-      const total = Number(fee.amount) || 0;
-      const paid = Number(fee.amountPaid) || 0;
-      const balance = Math.max(0, total - paid);
-
-      [
-        fee.studentName || "—",
-        fee.feeType || "General",
-        money(total),
-        money(paid),
-        money(balance),
-        fee.dueDate || "—",
-        fee.paymentPlan === "installments"
-          ? "Installments"
-          : "Full payment",
-        fee.status || "pending",
-        fee.paymentPlan === "installments"
-          ? `${fee.installments?.length || 0} installments`
-          : "Not applicable"
-      ].forEach((value) => row.appendChild(makeCell(value)));
-
-      feeBody.appendChild(row);
-
-      // Display the installment schedule immediately below its fee record.
-      const detailsRow = document.createElement("tr");
-      detailsRow.className = "fee-installment-row";
-
-      const detailsCell = document.createElement("td");
-      detailsCell.colSpan = 9;
-
-      detailsCell.appendChild(createInstallmentDetails(fee));
-      detailsRow.appendChild(detailsCell);
-
-      feeBody.appendChild(detailsRow);
-    });
+    return !studentId || record.studentId === studentId;
   }
 
+  // -----------------------------------------------
+  // ACTION BUTTONS
+  // -----------------------------------------------
 
-  function renderInstallments() {
-    if (!installmentBody) return;
-
-    installmentBody.replaceChildren();
-    let rowsAdded = 0;
-
-    fees.forEach((fee) => {
-      (Array.isArray(fee.installments) ? fee.installments : []).forEach((item) => {
-        rowsAdded += 1;
-        const paid = Number(item.amountPaid) || 0;
-        const balance = Math.max(0, (Number(item.amount) || 0) - paid);
-        const row = document.createElement("tr");
-
-        [
-          fee.studentName || "—",
-          fee.feeType || "Fee",
-          item.number,
-          item.dueDate || "—",
-          money(item.amount),
-          money(paid),
-          money(balance),
-          balance <= 0 ? "paid" : (paid > 0 ? "partial" : "pending")
-        ].forEach((value) => row.appendChild(makeCell(value)));
-
-        installmentBody.appendChild(row);
-      });
-    });
-
-    if (!rowsAdded) {
-      const row = document.createElement("tr");
-      const cell = makeCell("No installment schedules found.");
-      cell.colSpan = 8;
-      row.appendChild(cell);
-      installmentBody.appendChild(row);
-    }
-  }
-
-  // ---------------- PAYMENT REVIEW ----------------
-
-  function makeReviewButtons(payment) {
+  function actionCell(actions) {
     const cell = document.createElement("td");
 
-   if (!isPendingReview(payment.status)) {
-      cell.textContent = "Reviewed";
-      return cell;
-    }
+    cell.className = "fee-action-cell";
 
-    [
-      { status: "approved", label: "Approve" },
-      { status: "rejected", label: "Reject" }
-    ].forEach(({ status, label }) => {
+    actions.forEach(({ action, label, id, status }) => {
       const button = document.createElement("button");
+
       button.type = "button";
-      button.className = "btn btn-secondary";
+
+      button.className =
+        "btn btn-secondary" +
+        (
+          action.startsWith("delete")
+            ? " fee-delete-button"
+            : ""
+        );
+
       button.textContent = label;
-      button.dataset.feesAction = "review-payment";
-      button.dataset.paymentId = payment.id;
-      button.dataset.nextStatus = status;
+
+      button.dataset.feesAction = action;
+      button.dataset.recordId = id;
+
+      if (status) button.dataset.nextStatus = status;
+
+      button.disabled = busy;
+
       cell.appendChild(button);
     });
 
     return cell;
   }
 
+  // -----------------------------------------------
+  // STUDENT-WISE FEE RECORDS
+  // -----------------------------------------------
+
+  function renderFees() {
+    feeBody.replaceChildren();
+
+    const term = $("fee-record-search").value
+      .trim()
+      .toLowerCase();
+
+    const filter = $("fee-record-status").value;
+
+    const visible = fees.filter(fee => {
+      const state = feeStatus(
+        cents(fee.amountPaid || 0),
+        cents(fee.amount || 0)
+      );
+
+      return selectedStudent(fee) &&
+        [
+          fee.studentName,
+          fee.feeType,
+          fee.description,
+          actualStatus(fee)
+        ].join(" ").toLowerCase().includes(term) &&
+        (
+          filter === "all" ||
+          (
+            filter === "pending_review"
+              ? hasPending(fee)
+              : state === filter
+          )
+        );
+
+    }).sort((a, b) =>
+      dateValue(b.createdAt) - dateValue(a.createdAt)
+    );
+
+    if (!visible.length) {
+      emptyRow(feeBody, 10, "No matching fee records.");
+    }
+
+    visible.forEach(fee => {
+      const installmentPlan =
+        fee.paymentPlan === "installments";
+
+      const row = addRow(feeBody, [
+        fee.studentName || "—",
+        fee.feeType || "General",
+        money(fee.amount),
+        money(fee.amountPaid),
+
+        money(
+          rupees(
+            Math.max(
+              0,
+              cents(fee.amount) -
+              cents(fee.amountPaid || 0)
+            )
+          )
+        ),
+
+        effectiveDueDate(fee) || "—",
+
+        installmentPlan
+          ? "Installments"
+          : "One-time payment",
+
+        actualStatus(fee) +
+          (
+            fee.feeDeleteToken
+              ? " · Deletion paused"
+              : ""
+          ),
+
+        installmentPlan
+          ? `${fee.installments?.length || 0} installments`
+          : "—"
+      ]);
+
+      row.appendChild(
+        actionCell([
+          {
+            action: "edit-fee",
+            label: "Edit",
+            id: fee.id
+          },
+
+          {
+            action: "delete-fee",
+
+            label: fee.feeDeleteToken
+              ? "Retry Delete"
+              : "Delete",
+
+            id: fee.id
+          },
+
+          ...(
+            fee.feeDeleteToken
+              ? [{
+                  action: "cancel-delete",
+                  label: "Cancel Deletion",
+                  id: fee.id
+                }]
+              : []
+          )
+        ])
+      );
+
+      if (installmentPlan && fee.installments?.length) {
+        const detailsRow = document.createElement("tr");
+
+        detailsRow.className = "fee-installment-row";
+
+        const cell = document.createElement("td");
+        cell.colSpan = 10;
+
+        cell.appendChild(createInstallmentDetails(fee));
+
+        detailsRow.appendChild(cell);
+        feeBody.appendChild(detailsRow);
+      }
+    });
+  }
+
+  // -----------------------------------------------
+  // PENDING REVIEW REQUESTS
+  // -----------------------------------------------
+
   function installmentLabel(payment) {
     return payment.installmentNumber
-      ? `#${payment.installmentNumber}`
+      ? "#" + payment.installmentNumber
       : "—";
   }
 
-  function renderPendingPayments() {
-    if (!pendingPaymentBody) return;
+  function reviewActions(payment) {
+    return ["approved", "rejected"].map(status => ({
+      action: "review-payment",
 
+      label: status === "approved"
+        ? "Approve"
+        : "Reject",
+
+      id: payment.id,
+      status
+    }));
+  }
+
+  function renderPendingPayments() {
     pendingPaymentBody.replaceChildren();
 
-    const pending = payments
-  .filter((payment) => isPendingReview(payment.status))
-  .sort((a, b) => dateValue(b.createdAt) - dateValue(a.createdAt));
+    const pending = payments.filter(
+      payment => isPendingReview(payment.status)
+    ).sort((a, b) =>
+      dateValue(b.createdAt) - dateValue(a.createdAt)
+    );
 
     if (!pending.length) {
-      const row = document.createElement("tr");
-      const cell = makeCell("No payments are awaiting review.");
-      cell.colSpan = 7;
-      row.appendChild(cell);
-      pendingPaymentBody.appendChild(row);
-      return;
+      emptyRow(
+        pendingPaymentBody,
+        7,
+        "No payments are awaiting review."
+      );
     }
 
-    pending.forEach((payment) => {
-      const row = document.createElement("tr");
-
-      [
+    pending.forEach(payment => {
+      const row = addRow(pendingPaymentBody, [
         payment.studentName || "—",
         payment.feeType || "—",
         installmentLabel(payment),
         money(payment.amount),
         payment.transactionReference || "—",
         formatDate(payment.createdAt)
-      ].forEach((value) => row.appendChild(makeCell(value)));
+      ]);
 
-      row.appendChild(makeReviewButtons(payment));
-      pendingPaymentBody.appendChild(row);
+      row.appendChild(
+        actionCell(reviewActions(payment))
+      );
     });
   }
+
+  // -----------------------------------------------
+  // TRANSACTION HISTORY
+  // -----------------------------------------------
 
   function renderPayments() {
-    if (!paymentBody) return;
-
     paymentBody.replaceChildren();
 
-    const term = ($("payment-search")?.value || "").trim().toLowerCase();
-    const statusFilter = $("payment-status-filter")?.value || "all";
+    const term = $("payment-search").value
+      .trim()
+      .toLowerCase();
 
-    const visible = payments.filter((payment) => {
-      const searchable = [
+    const filter = $("payment-status-filter").value;
+
+    const visible = payments.filter(payment =>
+      selectedStudent(payment) &&
+      [
         payment.studentName,
-        payment.transactionReference,
         payment.feeType,
-        payment.status
-      ].join(" ").toLowerCase();
+        payment.transactionReference,
+        paymentStatusLabel(payment.status),
+        payment.method,
+        payment.paymentDate
+      ].join(" ").toLowerCase().includes(term) &&
+      (
+        filter === "all" ||
+        (
+          filter === "pending"
+            ? isPendingReview(payment.status)
+            : filter === payment.status
+        )
+      )
 
-      return searchable.includes(term) &&
-        (statusFilter === "all" || payment.status === statusFilter);
-    }).sort((a, b) => dateValue(b.createdAt) - dateValue(a.createdAt));
+    ).sort((a, b) =>
+      dateValue(b.createdAt) - dateValue(a.createdAt)
+    );
 
     if (!visible.length) {
-      const row = document.createElement("tr");
-      const cell = makeCell("No matching transactions.");
-      cell.colSpan = 7;
-      row.appendChild(cell);
-      paymentBody.appendChild(row);
-      return;
+      emptyRow(paymentBody, 11, "No matching transactions.");
     }
 
-    visible.forEach((payment) => {
-      const row = document.createElement("tr");
+    visible.forEach(payment => {
+      const linkedFee = fees.find(
+        fee => fee.id === payment.feeId
+      );
 
-      [
+      const row = addRow(paymentBody, [
         formatDate(payment.createdAt),
         payment.studentName || "—",
-        payment.feeType || "—",
+        linkedFee?.feeType || payment.feeType || "—",
         installmentLabel(payment),
         money(payment.amount),
+        payment.method || "—",
+        payment.paymentDate || "—",
         payment.transactionReference || "—",
-        payment.status || "pending"
-      ].forEach((value) => row.appendChild(makeCell(value)));
+        paymentStatusLabel(payment.status),
+        formatDate(payment.reviewedAt)
+      ]);
 
-      paymentBody.appendChild(row);
+      row.appendChild(
+        actionCell([
+          ...(
+            isPendingReview(payment.status)
+              ? reviewActions(payment)
+              : []
+          ),
+
+          {
+            action: "edit-payment",
+            label: "Edit",
+            id: payment.id
+          },
+
+          {
+            action: "delete-payment",
+            label: "Delete",
+            id: payment.id
+          }
+        ])
+      );
     });
   }
 
-  async function reviewPayment(paymentId, nextStatus) {
-    if (busy || !["approved", "rejected"].includes(nextStatus)) return;
+  // -----------------------------------------------
+  // SECURE RECORD VALIDATION
+  // -----------------------------------------------
 
-    const payment = payments.find((item) => item.id === paymentId);
-    if (!payment || !isPendingReview(payment.status)) return;
-
-    if (
-      nextStatus === "approved" &&
-      !confirm("Confirm you verified this payment in your bank/UPI account?")
-    ) {
-      return;
+  function assertOwned(record) {
+    if (!record || record.academyId !== academyId) {
+      throw new Error(
+        "Record is unavailable in this academy."
+      );
     }
+  }
+
+  function fingerprint(record, kind) {
+    const fields = kind === "fee"
+      ? [
+          "academyId",
+          "studentId",
+          "feeType",
+          "description",
+          "amount",
+          "amountPaid",
+          "dueDate",
+          "paymentPlan",
+          "installments",
+          "status",
+          "updatedAt",
+          "feeDeleteToken"
+        ]
+      : [
+          "academyId",
+          "studentId",
+          "feeId",
+          "installmentNumber",
+          "amount",
+          "status",
+          "transactionReference",
+          "method",
+          "paymentDate",
+          "reviewedAt"
+        ];
+
+    return JSON.stringify(
+      fields.map(key => record[key] ?? null)
+    );
+  }
+
+  function ensureUnchanged(current, expected, kind) {
+    if (
+      fingerprint(current, kind) !==
+      fingerprint(expected, kind)
+    ) {
+      throw new Error(
+        "This record has changed. Close the editor and refresh the page before retrying."
+      );
+    }
+  }
+
+  // -----------------------------------------------
+  // ADJUST PAYMENT AND INSTALLMENT BALANCES
+  // -----------------------------------------------
+
+  function paymentDeltaUpdate(fee, payment, nextPayment) {
+    const before = payment.status === "approved"
+      ? validAmount(payment.amount)
+      : 0;
+
+    const after = nextPayment?.status === "approved"
+      ? validAmount(nextPayment.amount)
+      : 0;
+
+    const delta = after - before;
+
+    if (!delta) return null;
+
+    if (fee.feeDeleteToken) {
+      throw new Error(
+        "This fee is marked for deletion. Cancel its deletion before adjusting payments."
+      );
+    }
+
+    const total = validAmount(fee.amount);
+
+    const paid = cents(fee.amountPaid || 0) + delta;
+
+    if (paid < 0 || paid > total) {
+      throw new Error(
+        "This correction would make the fee balance invalid."
+      );
+    }
+
+    const update = {
+      amountPaid: rupees(paid),
+      status: feeStatus(paid, total),
+      updatedAt: serverTimestamp()
+    };
+
+    if (fee.paymentPlan === "installments") {
+      const installments = (fee.installments || [])
+        .map(item => ({ ...item }));
+
+      const index = installments.findIndex(item =>
+        Number(item.number) ===
+        Number(payment.installmentNumber)
+      );
+
+      if (index < 0) {
+        throw new Error(
+          "The linked installment could not be found."
+        );
+      }
+
+      const entry = installments[index];
+
+      const entryTotal = validAmount(entry.amount);
+
+      const entryPaid =
+        cents(entry.amountPaid || 0) + delta;
+
+      if (entryPaid < 0 || entryPaid > entryTotal) {
+        throw new Error(
+          "This correction exceeds the installment's valid balance."
+        );
+      }
+
+      entry.amountPaid = rupees(entryPaid);
+
+      entry.status = feeStatus(
+        entryPaid,
+        entryTotal
+      );
+
+      update.installments = installments;
+
+    } else if (payment.installmentNumber) {
+      throw new Error(
+        "The payment no longer matches its fee plan."
+      );
+    }
+
+    return update;
+  }
+
+  // -----------------------------------------------
+  // ATOMIC FIRESTORE PAYMENT UPDATE
+  // -----------------------------------------------
+
+  async function mutatePayment(expected, changes, remove = false) {
+    const ref = doc(
+      db,
+      "paymentSubmissions",
+      expected.id
+    );
+
+    await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(ref);
+
+      if (!snapshot.exists()) {
+        throw new Error("This transaction no longer exists.");
+      }
+
+      const payment = snapshot.data();
+
+      assertOwned(payment);
+      ensureUnchanged(payment, expected, "payment");
+
+      const next = remove
+        ? null
+        : { ...payment, ...changes };
+
+      if (next) validAmount(next.amount);
+
+      const needsFee =
+        payment.status === "approved" ||
+        next?.status === "approved";
+
+      if (needsFee) {
+        const feeRef = doc(db, "fees", payment.feeId);
+
+        const feeSnap = await transaction.get(feeRef);
+
+        if (!feeSnap.exists()) {
+          throw new Error(
+            "The linked fee was not found. Cannot change an approved balance."
+          );
+        }
+
+        const fee = feeSnap.data();
+
+        assertOwned(fee);
+
+        if (fee.studentId !== payment.studentId) {
+          throw new Error(
+            "The payment and fee belong to different students."
+          );
+        }
+
+        const update = paymentDeltaUpdate(
+          fee,
+          payment,
+          next
+        );
+
+        if (update) {
+          transaction.update(feeRef, update);
+        }
+      }
+
+      if (remove) {
+        transaction.delete(ref);
+
+      } else {
+        transaction.update(ref, {
+          ...changes,
+          reviewedBy: adminUid,
+          reviewedAt: serverTimestamp()
+        });
+      }
+    });
+  }
+
+  // -----------------------------------------------
+  // ACTION PROCESSOR
+  // -----------------------------------------------
+
+  async function runAction(task, success, inEditor = false) {
+    if (busy || !academyId || !adminUid) return;
 
     setBusy(true);
 
+    if (inEditor) {
+      $("fee-edit-message").hidden = true;
+    }
+
     try {
-      const fee = fees.find((item) => item.id === payment.feeId);
+      await task();
 
-      if (!fee) {
-        throw new Error("The fee record linked to this payment was not found.");
-      }
-
-      const paymentRef = doc(db, "paymentSubmissions", paymentId);
-      const feeRef = doc(db, "fees", fee.id);
-
-      if (nextStatus === "rejected") {
-        await updateDoc(paymentRef, {
-          status: "rejected",
-          reviewedBy: adminUid,
-          reviewedAt: serverTimestamp()
-        });
-      } else {
-        const amount = Number(payment.amount);
-        const currentPaid = Number(fee.amountPaid) || 0;
-        const total = Number(fee.amount) || 0;
-
-        if (!Number.isFinite(amount) || amount <= 0 || currentPaid + amount > total) {
-          throw new Error("This payment would exceed the fee balance.");
-        }
-
-        const feeUpdate = {
-          amountPaid: Math.round((currentPaid + amount) * 100) / 100,
-          status: currentPaid + amount >= total ? "paid" : "partial",
-          updatedAt: serverTimestamp()
-        };
-
-        if (fee.paymentPlan === "installments" && payment.installmentNumber) {
-          const installments = Array.isArray(fee.installments)
-            ? fee.installments.map((item) => ({ ...item }))
-            : [];
-
-          const index = installments.findIndex(
-            (item) => Number(item.number) === Number(payment.installmentNumber)
-          );
-
-          if (index < 0) {
-            throw new Error("The installment linked to this payment was not found.");
-          }
-
-          const installment = installments[index];
-          const installmentPaid = Number(installment.amountPaid) || 0;
-          const installmentTotal = Number(installment.amount) || 0;
-
-          if (installmentPaid + amount > installmentTotal) {
-            throw new Error("This payment would exceed the installment balance.");
-          }
-
-          installments[index].amountPaid =
-            Math.round((installmentPaid + amount) * 100) / 100;
-
-          installments[index].status =
-            installments[index].amountPaid >= installmentTotal
-              ? "paid"
-              : "partial";
-
-          feeUpdate.installments = installments;
-        }
-
-        const batch = writeBatch(db);
-
-        batch.update(paymentRef, {
-          status: "approved",
-          reviewedBy: adminUid,
-          reviewedAt: serverTimestamp()
-        });
-
-        batch.update(feeRef, feeUpdate);
-        await batch.commit();
-      }
-
-      await Promise.all([loadFees(), loadPayments()]);
-      showMessage(`Payment ${nextStatus}.`, "success");
     } catch (error) {
-      console.error("Payment review failed:", error);
-      showMessage(error.message || "Could not review this payment.", "error");
+      console.error("Fee management action failed:", error);
+
+      const detail = error.code === "permission-denied"
+        ? "Firestore denied this change. Check the updated fees and paymentSubmissions rules."
+        : error.message || "Could not complete this action.";
+
+      if (inEditor) {
+        $("fee-edit-message").textContent = detail;
+        $("fee-edit-message").hidden = false;
+        $("fee-edit-message").className = "form-message error";
+
+      } else {
+        showMessage(detail, "error");
+      }
+
+      setBusy(false);
+      return;
+    }
+
+    if (inEditor) {
+      $("fee-edit-dialog").close();
+    }
+
+    try {
+      await reloadRecords();
+
+      showMessage(success, "success");
+
+    } catch (error) {
+      console.error("Refresh failed:", error);
+
+      showMessage(
+        success + " Refresh the page to see updated records.",
+        "info"
+      );
+
     } finally {
       setBusy(false);
     }
   }
 
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest('[data-fees-action="review-payment"]');
-    if (!button) return;
+  // -----------------------------------------------
+  // APPROVE OR REJECT PAYMENT
+  // -----------------------------------------------
 
-    reviewPayment(button.dataset.paymentId, button.dataset.nextStatus);
+  async function reviewPayment(id, status) {
+    const payment = payments.find(item => item.id === id);
+
+    if (
+      busy ||
+      !payment ||
+      !isPendingReview(payment.status) ||
+      !["approved", "rejected"].includes(status)
+    ) return;
+
+    if (
+      status === "approved" &&
+      !confirm(
+        "Confirm you verified this payment in your bank/UPI account?"
+      )
+    ) return;
+
+    await runAction(
+      () => mutatePayment(payment, { status }),
+      "Payment " + status + "."
+    );
+  }
+
+  // -----------------------------------------------
+  // EDIT FEE AND PAYMENT DIALOG
+  // -----------------------------------------------
+
+  let editing = null;
+
+  const editor = $("fee-edit-dialog");
+  const editorForm = $("fee-edit-form");
+  const editorFields = $("fee-edit-fields");
+
+  function editorField(parent, id, label, value, options = {}) {
+    const group = document.createElement("div");
+    group.className = "form-group";
+
+    const caption = document.createElement("label");
+
+    caption.htmlFor = id;
+    caption.textContent = label;
+
+    const input = document.createElement(
+      options.choices ? "select" : "input"
+    );
+
+    input.id = id;
+
+    if (options.choices) {
+      options.choices.forEach(([key, title]) => {
+        const option = document.createElement("option");
+
+        option.value = key;
+        option.textContent = title;
+
+        input.appendChild(option);
+      });
+
+    } else {
+      input.type = options.type || "text";
+    }
+
+    input.value = value ?? "";
+    input.required = options.required !== false;
+
+    if (options.maxLength) {
+      input.maxLength = options.maxLength;
+    }
+
+    if (options.type === "number") {
+      input.min = options.min || "0.01";
+      input.step = "0.01";
+    }
+
+    if (options.readOnly) {
+      input.readOnly = true;
+    }
+
+    group.append(caption, input);
+    parent.appendChild(group);
+
+    return input;
+  }
+
+  function openEditor(kind, id) {
+    if (busy) return;
+
+    const record = (kind === "fee" ? fees : payments)
+      .find(item => item.id === id);
+
+    if (!record) return;
+
+    editing = { kind, record };
+
+    editorFields.replaceChildren();
+
+    $("fee-edit-installments").replaceChildren();
+    $("fee-edit-message").hidden = true;
+
+    $("fee-edit-title").textContent =
+      kind === "fee"
+        ? "Edit Assigned Fee"
+        : "Edit Payment Transaction";
+
+    $("fee-edit-context").textContent =
+      (record.studentName || "Student") +
+      " · " +
+      (record.feeType || "Fee");
+
+    if (kind === "fee") {
+      editorField(
+        editorFields,
+        "edit-fee-type",
+        "Fee type",
+        record.feeType,
+        { maxLength: 80 }
+      );
+
+      editorField(
+        editorFields,
+        "edit-description",
+        "Description",
+        record.description,
+        {
+          maxLength: 250,
+          required: false
+        }
+      );
+
+      const installments =
+        record.paymentPlan === "installments";
+
+      editorField(
+        editorFields,
+        "edit-amount",
+        "Total assigned (₹)",
+        record.amount,
+        {
+          type: "number",
+          readOnly: installments
+        }
+      );
+
+      editorField(
+        editorFields,
+        "edit-due-date",
+        "Final due date",
+        effectiveDueDate(record),
+        {
+          type: "date",
+          readOnly: installments
+        }
+      );
+
+      if (installments) {
+        const container = $("fee-edit-installments");
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = "Installments";
+
+        container.appendChild(heading);
+
+        (record.installments || []).forEach((item, index) => {
+          const row = document.createElement("div");
+
+          row.className = "fee-editor-installment";
+
+          const info = document.createElement("p");
+
+          info.textContent =
+            "Installment #" + item.number +
+            " · Already paid: " + money(item.amountPaid);
+
+          row.appendChild(info);
+
+          editorField(
+            row,
+            "edit-inst-amount-" + index,
+            "Scheduled amount (₹)",
+            item.amount,
+            { type: "number" }
+          );
+
+          editorField(
+            row,
+            "edit-inst-date-" + index,
+            "Due date",
+            item.dueDate,
+            { type: "date" }
+          );
+
+          row.addEventListener("input", () => {
+            const items = record.installments.map((_, i) => ({
+              amount: cents(
+                $("edit-inst-amount-" + i).value
+              ),
+
+              date: $("edit-inst-date-" + i).value
+            }));
+
+            $("edit-amount").value = rupees(
+              items.reduce(
+                (sum, item) => sum + item.amount,
+                0
+              )
+            ).toFixed(2);
+
+            $("edit-due-date").value = items
+              .map(item => item.date)
+              .sort()
+              .at(-1) || "";
+          });
+
+          container.appendChild(row);
+        });
+      }
+
+    } else {
+      editorField(
+        editorFields,
+        "edit-amount",
+        "Payment amount (₹)",
+        record.amount,
+        { type: "number" }
+      );
+
+      editorField(
+        editorFields,
+        "edit-reference",
+        "Transaction reference",
+        record.transactionReference,
+        { maxLength: 250 }
+      );
+
+      editorField(
+        editorFields,
+        "edit-method",
+        "Payment method",
+        record.method || "upi",
+        {
+          choices: [
+            ["upi", "UPI"],
+            ["bank-transfer", "Bank transfer"],
+
+            ...(
+              record.method &&
+              !["upi", "bank-transfer"].includes(record.method)
+
+                ? [[record.method, record.method]]
+                : []
+            )
+          ]
+        }
+      );
+
+      editorField(
+        editorFields,
+        "edit-payment-date",
+        "Payment date",
+        record.paymentDate || "",
+        { type: "date" }
+      );
+
+      editorField(
+        editorFields,
+        "edit-status",
+        "Review status",
+
+        isPendingReview(record.status)
+          ? "pending_review"
+          : record.status,
+
+        {
+          choices: [
+            ["pending_review", "Pending review"],
+            ["approved", "Approved"],
+            ["rejected", "Rejected"],
+
+            ...(
+              record.status === "refunded"
+                ? [["refunded", "Refunded"]]
+                : []
+            )
+          ]
+        }
+      );
+
+      const note = document.createElement("p");
+
+      note.className = "form-help";
+
+      note.textContent =
+        "Changing an approved amount or status corrects the recorded balance. It does not send or refund money.";
+
+      $("fee-edit-installments").appendChild(note);
+    }
+
+    editor.showModal();
+  }
+
+  // -----------------------------------------------
+  // VALIDATE EDITED FEE
+  // -----------------------------------------------
+
+  function editFeeChanges(record) {
+    const feeType = $("edit-fee-type").value.trim();
+
+    if (!feeType) {
+      throw new Error("Enter a fee type.");
+    }
+
+    const changes = {
+      feeType,
+
+      description: $("edit-description").value.trim()
+    };
+
+    const paid = cents(record.amountPaid || 0);
+
+    let total;
+
+    if (record.paymentPlan === "installments") {
+      if (!record.installments?.length) {
+        throw new Error(
+          "This fee has no valid installment schedule."
+        );
+      }
+
+      let lastDate = "";
+
+      changes.installments = record.installments.map(
+        (item, index) => {
+          const amount = validAmount(
+            $("edit-inst-amount-" + index).value
+          );
+
+          const alreadyPaid = cents(item.amountPaid || 0);
+
+          const dueDate = validDate(
+            $("edit-inst-date-" + index).value
+          );
+
+          if (amount < alreadyPaid) {
+            throw new Error(
+              "An installment cannot be less than the amount already paid."
+            );
+          }
+
+          if (lastDate && dueDate < lastDate) {
+            throw new Error(
+              "Installment dates must be in chronological order."
+            );
+          }
+
+          lastDate = dueDate;
+
+          return {
+            ...item,
+            amount: rupees(amount),
+            dueDate,
+            status: feeStatus(alreadyPaid, amount)
+          };
+        }
+      );
+
+      const installmentPaid = changes.installments.reduce(
+        (sum, item) => sum + cents(item.amountPaid || 0),
+        0
+      );
+
+      if (installmentPaid !== paid) {
+        throw new Error(
+          "Existing installment payments do not match the fee's recorded paid total. Reconcile them before editing."
+        );
+      }
+
+      total = changes.installments.reduce(
+        (sum, item) => sum + cents(item.amount),
+        0
+      );
+
+      changes.dueDate = lastDate;
+
+    } else {
+      total = validAmount($("edit-amount").value);
+
+      changes.dueDate = validDate(
+        $("edit-due-date").value
+      );
+    }
+
+    if (total < paid || !Number.isSafeInteger(total)) {
+      throw new Error(
+        "The assigned fee cannot be lower than the amount already approved."
+      );
+    }
+
+    return {
+      ...changes,
+      amount: rupees(total),
+      status: feeStatus(paid, total),
+      updatedAt: serverTimestamp()
+    };
+  }
+
+  // -----------------------------------------------
+  // SAVE EDITED FEE OR TRANSACTION
+  // -----------------------------------------------
+
+  async function saveEdit(event) {
+    event.preventDefault();
+
+    if (
+      !editing ||
+      busy ||
+      !editorForm.reportValidity()
+    ) return;
+
+    const { kind, record } = editing;
+
+    if (kind === "fee") {
+      await runAction(async () => {
+        const changes = editFeeChanges(record);
+
+        await runTransaction(db, async transaction => {
+          const ref = doc(db, "fees", record.id);
+
+          const snapshot = await transaction.get(ref);
+
+          if (!snapshot.exists()) {
+            throw new Error("The fee no longer exists.");
+          }
+
+          assertOwned(snapshot.data());
+
+          ensureUnchanged(
+            snapshot.data(),
+            record,
+            "fee"
+          );
+
+          if (snapshot.data().feeDeleteToken) {
+            throw new Error(
+              "Cancel the fee deletion before editing it."
+            );
+          }
+
+          transaction.update(ref, changes);
+        });
+
+      }, "Assigned fee updated.", true);
+
+    } else {
+      if (
+        $("edit-status").value === "approved" ||
+        record.status === "approved"
+      ) {
+        if (!confirm(
+          "Confirm this correction against your bank/UPI records. It changes the recorded balance, not the actual payment."
+        )) return;
+      }
+
+      await runAction(async () => {
+        const reference = $("edit-reference").value.trim();
+
+        if (!reference) {
+          throw new Error("Enter the transaction reference.");
+        }
+
+        const changes = {
+          amount: rupees(
+            validAmount($("edit-amount").value)
+          ),
+
+          transactionReference: reference,
+
+          method: $("edit-method").value,
+
+          paymentDate: validDate(
+            $("edit-payment-date").value
+          ),
+
+          status: $("edit-status").value
+        };
+
+        if (
+          ![
+            "pending_review",
+            "approved",
+            "rejected",
+            "refunded"
+          ].includes(changes.status)
+        ) {
+          throw new Error("Choose a valid status.");
+        }
+
+        await mutatePayment(record, changes);
+
+      }, "Payment transaction updated.", true);
+    }
+  }
+
+  // -----------------------------------------------
+  // FEE DELETION PROTECTION
+  // -----------------------------------------------
+
+  async function releaseDeleteToken(ref, token) {
+    await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(ref);
+
+      if (!snapshot.exists()) return;
+
+      const current = snapshot.data();
+
+      assertOwned(current);
+
+      if (current.feeDeleteToken === token) {
+        transaction.update(ref, {
+          feeDeleteToken: "",
+          updatedAt: serverTimestamp()
+        });
+      }
+    });
+  }
+
+  async function cancelDelete(id) {
+    const fee = fees.find(item => item.id === id);
+
+    if (!fee?.feeDeleteToken || busy) return;
+
+    await runAction(
+      () => releaseDeleteToken(
+        doc(db, "fees", id),
+        fee.feeDeleteToken
+      ),
+
+      "Fee deletion cancelled."
+    );
+  }
+
+  // -----------------------------------------------
+  // DELETE ASSIGNED FEE
+  // -----------------------------------------------
+
+  async function deleteFee(id) {
+    const fee = fees.find(item => item.id === id);
+
+    if (busy || !fee) return;
+
+    if (!confirm(
+      "Delete this assigned fee? This removes it from the student's fee records. Fees with payment history must be reconciled first."
+    )) return;
+
+    await runAction(async () => {
+      const ref = doc(db, "fees", id);
+
+      const token = doc(collection(db, "fees")).id;
+
+      // Temporarily prevent new payments during deletion.
+
+      await runTransaction(db, async transaction => {
+        const snapshot = await transaction.get(ref);
+
+        if (!snapshot.exists()) {
+          throw new Error("The fee no longer exists.");
+        }
+
+        const current = snapshot.data();
+
+        assertOwned(current);
+        ensureUnchanged(current, fee, "fee");
+
+        if (cents(current.amountPaid || 0) !== 0) {
+          throw new Error(
+            "Cannot delete a fee with an approved balance."
+          );
+        }
+
+        transaction.update(ref, {
+          feeDeleteToken: token,
+          updatedAt: serverTimestamp()
+        });
+      });
+
+      try {
+        const linked = await getDocsFromServer(
+          query(
+            collection(db, "paymentSubmissions"),
+
+            where("academyId", "==", academyId),
+
+            where("feeId", "==", id)
+          )
+        );
+
+        if (!linked.empty) {
+          throw new Error(
+            "This fee has linked transactions. Review or remove those transactions first if they were entered in error."
+          );
+        }
+
+        await runTransaction(db, async transaction => {
+          const snapshot = await transaction.get(ref);
+
+          if (!snapshot.exists()) {
+            throw new Error("The fee no longer exists.");
+          }
+
+          const current = snapshot.data();
+
+          assertOwned(current);
+
+          if (
+            current.feeDeleteToken !== token ||
+            cents(current.amountPaid || 0) !== 0
+          ) {
+            throw new Error(
+              "The fee changed during deletion. Refresh and try again."
+            );
+          }
+
+          transaction.delete(ref);
+        });
+
+      } catch (error) {
+        try {
+          await releaseDeleteToken(ref, token);
+
+        } catch (releaseError) {
+          console.error(
+            "Deletion lock release failed:",
+            releaseError
+          );
+
+          throw new Error(
+            "Deletion could not finish. Refresh records, then choose Retry Delete or Cancel Deletion."
+          );
+        }
+
+        try {
+          await reloadRecords();
+
+        } catch (refreshError) {
+          console.error(refreshError);
+        }
+
+        throw error;
+      }
+
+    }, "Assigned fee deleted.");
+  }
+
+  // -----------------------------------------------
+  // DELETE PAYMENT TRANSACTION
+  // -----------------------------------------------
+
+  async function deletePayment(id) {
+    const payment = payments.find(item => item.id === id);
+
+    if (busy || !payment) return;
+
+    const warning = payment.status === "approved"
+      ? "Delete this approved transaction? Its amount will be removed from the recorded fee and installment balance. This does not refund money."
+      : "Permanently delete this payment transaction?";
+
+    if (!confirm(warning)) return;
+
+    await runAction(
+      () => mutatePayment(payment, {}, true),
+      "Payment transaction deleted."
+    );
+  }
+
+  // -----------------------------------------------
+  // ACTION BUTTON EVENTS
+  // -----------------------------------------------
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-fees-action]");
+
+    if (!button || busy) return;
+
+    const id = button.dataset.recordId;
+
+    switch (button.dataset.feesAction) {
+      case "refresh-records":
+
+        runAction(
+          reloadRecords,
+          "Fee records refreshed."
+        );
+
+        break;
+
+      case "review-payment":
+
+        reviewPayment(
+          id,
+          button.dataset.nextStatus
+        );
+
+        break;
+
+      case "edit-fee":
+
+        openEditor("fee", id);
+
+        break;
+
+      case "edit-payment":
+
+        openEditor("payment", id);
+
+        break;
+
+      case "delete-fee":
+
+        deleteFee(id);
+
+        break;
+
+      case "cancel-delete":
+
+        cancelDelete(id);
+
+        break;
+
+      case "delete-payment":
+
+        deletePayment(id);
+
+        break;
+    }
   });
 
-  // ---------------- EVENTS AND AUTH ----------------
+  editorForm.addEventListener("submit", saveEdit);
 
-assignmentForm?.addEventListener("submit", assignFees);
-  assignmentMode?.addEventListener("change", updateModeVisibility);
-  useCommonCheckbox?.addEventListener("change", renderGroupAmounts);
-  commonAmountInput?.addEventListener("input", renderSchedulePreview);
-  paymentPlan?.addEventListener("change", updatePlanVisibility);
+  $("fee-edit-cancel").addEventListener("click", () => {
+    if (!busy) editor.close();
+  });
 
-[
+  editor.addEventListener("cancel", event => {
+    if (busy) event.preventDefault();
+  });
+
+  editor.addEventListener("close", () => {
+    editing = null;
+  });
+
+  // -----------------------------------------------
+  // FORM AND FILTER EVENTS
+  // -----------------------------------------------
+
+  assignmentForm.addEventListener(
+    "submit",
+    assignFees
+  );
+
+  assignmentMode.addEventListener(
+    "change",
+    updateModeVisibility
+  );
+
+  useCommonCheckbox.addEventListener(
+    "change",
+    renderGroupAmounts
+  );
+
+  commonAmountInput.addEventListener(
+    "input",
+    renderSchedulePreview
+  );
+
+  paymentPlan.addEventListener(
+    "change",
+    updatePlanVisibility
+  );
+
+  [
     "fee-individual-amount",
-    "fee-common-amount", // <--- Add this here
     "fee-installment-count",
     "fee-installment-frequency",
     "fee-first-installment-date",
     "fee-due-date"
-  ].forEach((id) => {
-    $(id)?.addEventListener("input", renderSchedulePreview);
-    $(id)?.addEventListener("change", renderSchedulePreview);
+  ].forEach(id => {
+    $(id).addEventListener(
+      "input",
+      renderSchedulePreview
+    );
+
+    $(id).addEventListener(
+      "change",
+      renderSchedulePreview
+    );
   });
 
-  $("fee-record-student-filter")?.addEventListener("change", renderFees);
-  $("fee-record-search")?.addEventListener("input", renderFees);
-  $("fee-record-status")?.addEventListener("change", renderFees);
-  $("payment-search")?.addEventListener("input", renderPayments);
-  $("payment-status-filter")?.addEventListener("change", renderPayments);
-  $("todays-due-search")?.addEventListener("input", renderTodaysDuePayments);
-  $("due-miss-search")?.addEventListener("input", renderDueMissPayments);
+  $("fee-record-student-filter").addEventListener(
+    "change",
+    () => {
+      renderFees();
+      renderPayments();
+    }
+  );
 
-  onAuthStateChanged(auth, async (user) => {
+  $("fee-record-search").addEventListener(
+    "input",
+    renderFees
+  );
+
+  $("fee-record-status").addEventListener(
+    "change",
+    renderFees
+  );
+
+  $("payment-search").addEventListener(
+    "input",
+    renderPayments
+  );
+
+  $("payment-status-filter").addEventListener(
+    "change",
+    renderPayments
+  );
+
+  $("todays-due-search").addEventListener(
+    "input",
+    renderTodaysDuePayments
+  );
+
+  $("due-miss-search").addEventListener(
+    "input",
+    renderDueMissPayments
+  );
+
+  // -----------------------------------------------
+  // AUTHENTICATION AND INITIALIZATION
+  // -----------------------------------------------
+
+  onAuthStateChanged(auth, async user => {
     if (!user) {
-      showMessage("Sign in as an active academy administrator.", "error");
+      showMessage(
+        "Sign in as an active academy administrator.",
+        "error"
+      );
+
       return;
     }
 
     try {
-      const profileSnapshot = await getDoc(doc(db, "users", user.uid));
+      const profileSnapshot = await getDoc(
+        doc(db, "users", user.uid)
+      );
 
       if (!profileSnapshot.exists()) {
         throw new Error("User profile not found.");
@@ -1317,28 +2761,46 @@ assignmentForm?.addEventListener("submit", assignFees);
         profile.isActive !== true ||
         !profile.academyId
       ) {
-        throw new Error("An active academy administrator account is required.");
+        throw new Error(
+          "An active academy administrator account is required."
+        );
       }
 
       adminUid = user.uid;
       academyId = profile.academyId;
 
-      await Promise.all([loadStudents(), loadFees(), loadPayments()]);
+      await Promise.all([
+        loadStudents(),
+        reloadRecords()
+      ]);
+
+      refreshStudentFilter();
+      renderAll();
 
       updateModeVisibility();
       updatePlanVisibility();
       renderGroupAmounts();
+
       activateTab("panel-assign");
 
-      showMessage("Fee records and payment submissions loaded from Firebase.");
+      showMessage(
+        "Fee records and payment submissions loaded from Firebase."
+      );
+
     } catch (error) {
-      console.error("Fees page initialization failed:", error);
+      console.error(
+        "Fees page initialization failed:",
+        error
+      );
+
       showMessage(
         error.code === "permission-denied"
           ? "Firestore denied access. Check users, fees and paymentSubmissions rules."
           : error.message || "Could not load the Fees page.",
+
         "error"
       );
     }
   });
+
 })();
