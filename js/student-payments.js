@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   query,
   where,
   addDoc,
@@ -368,36 +369,64 @@ function renderAssignedFees() {
     });
   }
 
+  function hasPendingReview(feeId) {
+  return paymentRecords.some(payment =>
+    payment.feeId === feeId &&
+    ["pending", "pending_review"].includes(
+      String(payment.status || "").trim().toLowerCase()
+    )
+  );
+}
+
   function renderFeeOptions() {
-    if (!feeSelect) return;
+  if (!feeSelect) return;
 
-    const previousValue = feeSelect.value;
-    feeSelect.replaceChildren();
+  const previousValue = feeSelect.value;
+  feeSelect.replaceChildren();
 
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = "Select a fee to pay";
-    feeSelect.appendChild(placeholder);
+  const outstandingFees = feeRecords.filter(
+    fee => getFeeBalance(fee) > 0
+  );
 
-    const payableFees = feeRecords.filter((fee) => getFeeBalance(fee) > 0);
+  const payableFees = outstandingFees.filter(
+    fee => !hasPendingReview(fee.id)
+  );
 
-    payableFees.forEach((fee) => {
-      const option = document.createElement("option");
-      option.value = fee.id;
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
 
-      const description = fee.feeType || fee.description || "Fee";
-      option.textContent =
-        `${description} — Balance: ${formatAmount(getFeeBalance(fee))}`;
+  placeholder.textContent = payableFees.length
+    ? "Select a fee to pay"
+    : outstandingFees.length
+      ? "Outstanding fees are awaiting review"
+      : "No outstanding fees";
 
-      feeSelect.appendChild(option);
-    });
+  feeSelect.appendChild(placeholder);
 
-    feeSelect.disabled = payableFees.length === 0;
+  outstandingFees.forEach(fee => {
+    const pending = hasPendingReview(fee.id);
 
-    if (payableFees.some((fee) => fee.id === previousValue)) {
-      feeSelect.value = previousValue;
-    }
-  }
+    const option = document.createElement("option");
+    option.value = fee.id;
+
+    const description =
+      fee.feeType || fee.description || "Fee";
+
+    option.textContent = pending
+      ? `${description} — Pending review`
+      : `${description} — Balance: ${formatAmount(getFeeBalance(fee))}`;
+
+    option.disabled = pending;
+
+    feeSelect.appendChild(option);
+  });
+
+  feeSelect.disabled = payableFees.length === 0;
+
+  feeSelect.value = payableFees.some(
+    fee => fee.id === previousValue
+  ) ? previousValue : "";
+}
 
   function renderInstallmentOptions(fee) {
     if (!installmentGroup || !installmentSelect) return;
@@ -446,7 +475,22 @@ function renderAssignedFees() {
   }
 
   function updateAmountLimit() {
-    const fee = getSelectedFee();
+  const fee = getSelectedFee();
+
+  const submitButton = paymentForm?.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (submitButton) {
+    submitButton.disabled =
+      isSubmitting ||
+      !fee ||
+      hasPendingReview(fee.id) ||
+      (
+        fee.paymentPlan === "installments" &&
+        !getSelectedInstallment(fee)
+      );
+  }
 
     if (!fee || (fee.paymentPlan === "installments" && !getSelectedInstallment(fee))) {
       amountInput?.removeAttribute("max");
@@ -681,7 +725,7 @@ async function loadStudentData(user) {
       where("studentId", "==", currentUser.uid)
     );
 
-    const snapshot = await getDocs(historyQuery);
+    const snapshot = await getDocsFromServer(historyQuery);
 
     paymentRecords = snapshot.docs.map((paymentDoc) => {
       const payment = paymentDoc.data();
@@ -771,7 +815,23 @@ async function loadStudentData(user) {
     if (submitButton) submitButton.disabled = true;
 
     try {
-      const payload = {
+  // Check the latest payment status from Firestore.
+  await loadPaymentHistory();
+
+  if (hasPendingReview(fee.id)) {
+    renderAssignedFees();
+    renderFeeOptions();
+    renderInstallmentOptions(getSelectedFee());
+
+    showMessage(
+      "A payment request for this fee is already pending admin review. Please wait until it has been reviewed.",
+      "error"
+    );
+
+    return;
+  }
+
+  const payload = {
         academyId,
         studentId: currentUser.uid,
         studentName:
@@ -794,15 +854,37 @@ async function loadStudentData(user) {
         payload.installmentDueDate = installment.dueDate || "";
       }
 
-      await addDoc(collection(db, "paymentSubmissions"), payload);
+      const submissionRef = await addDoc(
+  collection(db, "paymentSubmissions"),
+  payload
+);
 
-      paymentForm.reset();
-      showMessage(
-        "Payment details submitted. The payment is pending academy verification.",
-        "success"
-      );
+paymentRecords.push({
+  ...payload,
+  id: submissionRef.id,
+  date: formatDate(paymentDate),
+  description: payload.feeType,
+  reference
+});
 
-      await Promise.all([loadPaymentHistory(), loadFees()]);
+paymentForm.reset();
+
+renderPayments();
+renderAssignedFees();
+renderFeeOptions();
+renderInstallmentOptions(getSelectedFee());
+
+showMessage(
+  "Payment details submitted successfully. You cannot submit another request for this fee until the academy reviews it.",
+  "success"
+);
+
+try {
+  await loadPaymentHistory();
+  await loadFees();
+} catch (refreshError) {
+  console.error("Payment records refresh failed:", refreshError);
+}
     } catch (error) {
       console.error("Payment submission failed:", error);
 

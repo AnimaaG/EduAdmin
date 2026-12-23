@@ -720,23 +720,73 @@ match /liveClasses/{liveClassId} {
           == request.resource.data.academyId;
 
       allow update: if isAcademyAdmin(resource.data.academyId)
-        && request.resource.data.academyId == resource.data.academyId
-        && request.resource.data.studentId == resource.data.studentId
-        && request.resource.data.amount == resource.data.amount
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(["amountPaid", "status", "updatedAt", "installments"])
-        && request.resource.data.amountPaid is number
-        && request.resource.data.amountPaid >= resource.data.amountPaid
-        && request.resource.data.amountPaid <= resource.data.amount
-        && request.resource.data.status in ["pending", "partial", "paid", "unpaid", "pending_review"]
-        && (
-          !("installments" in request.resource.data)
-          || request.resource.data.installments is list
-        );
 
-      allow delete: if false;
-    }
+  && request.resource.data.academyId == resource.data.academyId
+  && request.resource.data.studentId == resource.data.studentId
+  && request.resource.data.createdBy == resource.data.createdBy
+
+  && (
+    (
+      resource.data.get("feeDeleteToken", "") == ""
+
+      && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly([
+          "feeType",
+          "description",
+          "amount",
+          "amountPaid",
+          "dueDate",
+          "status",
+          "updatedAt",
+          "installments"
+        ])
+    )
+    ||
+    (
+      resource.data.amountPaid == 0
+
+      && request.resource.data.feeDeleteToken is string
+
+      && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly([
+          "feeDeleteToken",
+          "updatedAt"
+        ])
+    )
+  )
+
+  && request.resource.data.feeType is string
+  && request.resource.data.feeType.size() > 0
+
+  && request.resource.data.amount is number
+  && request.resource.data.amount > 0
+
+  && request.resource.data.amountPaid is number
+  && request.resource.data.amountPaid >= 0
+  && request.resource.data.amountPaid <= request.resource.data.amount
+
+  && request.resource.data.dueDate is string
+  && request.resource.data.updatedAt == request.time
+
+  && request.resource.data.status in [
+    "pending",
+    "partial",
+    "paid",
+    "unpaid",
+    "pending_review"
+  ]
+
+  && (
+    !("installments" in request.resource.data)
+    || request.resource.data.installments is list
+  );
+
+allow delete: if isAcademyAdmin(resource.data.academyId)
+  && resource.data.amountPaid == 0
+  && resource.data.get("feeDeleteToken", "") != "";
+
+}
+
 
     match /paymentSubmissions/{paymentId} {
       allow read: if signedIn()
@@ -755,9 +805,17 @@ match /liveClasses/{liveClassId} {
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
         && request.resource.data.feeId is string
-        && exists(
-          /databases/$(database)/documents/fees/$(request.resource.data.feeId)
-        )
+        && existsAfter(
+              /databases/$(database)/documents/fees/$(request.resource.data.feeId)
+            )
+
+            && exists(
+              /databases/$(database)/documents/fees/$(request.resource.data.feeId)
+            )
+
+            && getAfter(
+              /databases/$(database)/documents/fees/$(request.resource.data.feeId)
+            ).data.get("feeDeleteToken", "") == ""
         && get(
           /databases/$(database)/documents/fees/$(request.resource.data.feeId)
         ).data.academyId == request.resource.data.academyId
@@ -784,16 +842,85 @@ match /liveClasses/{liveClassId} {
           )
         );
 
-      allow update: if signedIn()
-        && isAcademyAdmin(resource.data.academyId)
-        && request.resource.data.academyId == resource.data.academyId
-        && request.resource.data.studentId == resource.data.studentId
-        && request.resource.data.feeId == resource.data.feeId
-        && request.resource.data.status in ["approved", "rejected"]
-        && request.resource.data.reviewedBy == request.auth.uid;
+      function approvedAmount(data) {
+  return data.status == "approved"
+    ? data.amount
+    : 0;
+}
 
-      allow delete: if signedIn()
-        && isAcademyAdmin(resource.data.academyId);
+function feeBalanceAdjusted(delta) {
+
+  let path =
+    /databases/$(database)/documents/fees/$(resource.data.feeId);
+
+  return delta == 0 || (
+    exists(path)
+
+    && existsAfter(path)
+
+    && get(path).data.academyId
+      == resource.data.academyId
+
+    && get(path).data.studentId
+      == resource.data.studentId
+
+    && getAfter(path).data.amountPaid
+      >= get(path).data.amountPaid + delta - 0.005
+
+    && getAfter(path).data.amountPaid
+      <= get(path).data.amountPaid + delta + 0.005
+  );
+}
+
+allow update: if signedIn()
+  && isAcademyAdmin(resource.data.academyId)
+
+  && request.resource.data.academyId
+    == resource.data.academyId
+
+  && request.resource.data.studentId
+    == resource.data.studentId
+
+  && request.resource.data.feeId
+    == resource.data.feeId
+
+  && request.resource.data.diff(resource.data).affectedKeys()
+    .hasOnly([
+      "amount",
+      "method",
+      "transactionReference",
+      "paymentDate",
+      "status",
+      "reviewedBy",
+      "reviewedAt"
+    ])
+
+    && request.resource.data.amount is number
+    && request.resource.data.amount > 0
+
+    && request.resource.data.status in [
+      "pending_review",
+      "approved",
+      "rejected",
+      "refunded"
+    ]
+
+    && request.resource.data.reviewedBy == request.auth.uid
+
+    && request.resource.data.reviewedAt == request.time
+
+    && feeBalanceAdjusted(
+      approvedAmount(request.resource.data)
+        - approvedAmount(resource.data)
+    );
+
+  allow delete: if signedIn()
+    && isAcademyAdmin(resource.data.academyId)
+
+    && feeBalanceAdjusted(
+      -approvedAmount(resource.data)
+    );
+    
     }
 
     match /notifications/{notificationId} {
