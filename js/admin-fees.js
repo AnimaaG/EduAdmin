@@ -62,6 +62,7 @@ import { onAuthStateChanged } from
     message.textContent = text;
     message.className = `form-message ${type}`;
     message.hidden = false;
+
     message.setAttribute(
       "role",
       type === "error" ? "alert" : "status"
@@ -132,8 +133,10 @@ import { onAuthStateChanged } from
     select.replaceChildren();
 
     const first = document.createElement("option");
+
     first.value = "";
     first.textContent = placeholder;
+
     select.appendChild(first);
 
     options.forEach(item => {
@@ -200,14 +203,8 @@ import { onAuthStateChanged } from
 
   function dateToInput(date) {
     const year = date.getFullYear();
-
-    const month = String(
-      date.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-      date.getDate()
-    ).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
   }
@@ -237,12 +234,8 @@ import { onAuthStateChanged } from
   function buildInstallmentSchedule(totalAmount) {
     validAmount(totalAmount);
 
-    const count = Number(
-      $("fee-installment-count")?.value
-    );
-
-    const frequency =
-      $("fee-installment-frequency")?.value;
+    const count = Number($("fee-installment-count")?.value);
+    const frequency = $("fee-installment-frequency")?.value;
 
     const firstDate = dateFromInput(
       $("fee-first-installment-date")?.value
@@ -261,11 +254,15 @@ import { onAuthStateChanged } from
     }
 
     if (!firstDate) {
-      throw new Error("Choose the first installment date.");
+      throw new Error(
+        "Choose the first installment date."
+      );
     }
 
     if (Math.round(totalAmount * 100) < count) {
-      throw new Error("Each installment must be at least ₹0.01.");
+      throw new Error(
+        "Each installment must be at least ₹0.01."
+      );
     }
 
     const schedule = [];
@@ -282,10 +279,7 @@ import { onAuthStateChanged } from
 
       if (frequency === "weekly") {
         dueDate = new Date(firstDate);
-
-        dueDate.setDate(
-          dueDate.getDate() + index * 7
-        );
+        dueDate.setDate(dueDate.getDate() + index * 7);
       } else {
         dueDate = addMonthsKeepingDay(firstDate, index);
       }
@@ -335,6 +329,7 @@ import { onAuthStateChanged } from
 
       calculated.textContent =
         "Final due date: " + dates.at(-1).dueDate;
+
     } catch (error) {
       calculated.textContent = error.message;
     }
@@ -346,13 +341,13 @@ import { onAuthStateChanged } from
 
     if (mode === "individual") {
       amount = Number($("fee-individual-amount")?.value);
+
     } else if (useCommon) {
       amount = Number(commonAmountInput?.value);
+
     } else {
       amount = Number(
-        groupAmounts?.querySelector(
-          "[data-student-amount]"
-        )?.value
+        groupAmounts?.querySelector("[data-student-amount]")?.value
       );
     }
 
@@ -370,7 +365,6 @@ import { onAuthStateChanged } from
 
       ["Installment", "Due date", "Amount"].forEach(heading => {
         const th = document.createElement("th");
-
         th.textContent = heading;
         headerRow.appendChild(th);
       });
@@ -404,7 +398,9 @@ import { onAuthStateChanged } from
 
     const fields = $("installment-plan-fields");
 
-    if (fields) fields.hidden = !isInstallmentPlan;
+    if (fields) {
+      fields.hidden = !isInstallmentPlan;
+    }
 
     $("fee-final-due-group").hidden = isInstallmentPlan;
     $("fee-due-date").required = !isInstallmentPlan;
@@ -414,6 +410,7 @@ import { onAuthStateChanged } from
       $("fee-installment-count"),
       $("fee-installment-frequency"),
       $("fee-first-installment-date")
+
     ].forEach(field => {
       if (field) {
         field.required = isInstallmentPlan;
@@ -559,15 +556,12 @@ import { onAuthStateChanged } from
     students = snapshot.docs.map(item => ({
       id: item.id,
       ...item.data()
+
     })).sort((a, b) =>
       studentName(a).localeCompare(studentName(b))
     );
 
-    setSelectOptions(
-      studentSelect,
-      students,
-      "Choose a student"
-    );
+    setSelectOptions(studentSelect, students, "Choose a student");
 
     renderGroupStudentCheckboxes();
     refreshStudentFilter();
@@ -581,7 +575,10 @@ import { onAuthStateChanged } from
 
     if (!students.length) {
       const empty = document.createElement("span");
-      empty.style.cssText = "color:#64748b;font-size:13px;";
+
+      empty.style.cssText =
+        "color:#64748b;font-size:13px;";
+
       empty.textContent = "No active students available.";
 
       groupContainer.appendChild(empty);
@@ -601,13 +598,9 @@ import { onAuthStateChanged } from
       checkbox.name = "groupStudentCheckbox";
       checkbox.value = student.id;
 
-      checkbox.addEventListener(
-        "change",
-        renderGroupAmounts
-      );
+      checkbox.addEventListener("change", renderGroupAmounts);
 
       const textSpan = document.createElement("span");
-
       textSpan.textContent = studentName(student);
 
       wrapper.append(checkbox, textSpan);
@@ -666,10 +659,7 @@ import { onAuthStateChanged } from
 
     const mode = assignmentMode.value;
     const feeType = $("fee-type").value.trim();
-
-    const description =
-      $("fee-description").value.trim();
-
+    const description = $("fee-description").value.trim();
     const dueDate = $("fee-due-date").value;
 
     if (
@@ -680,7 +670,6 @@ import { onAuthStateChanged } from
         "Enter a fee type and the required due date.",
         "error"
       );
-
       return;
     }
 
@@ -700,7 +689,6 @@ import { onAuthStateChanged } from
           "Choose a student and enter a positive amount.",
           "error"
         );
-
         return;
       }
 
@@ -731,7 +719,6 @@ import { onAuthStateChanged } from
           "Enter a valid common fee amount.",
           "error"
         );
-
         return;
       }
 
@@ -742,6 +729,7 @@ import { onAuthStateChanged } from
 
         if (useCommon) {
           amount = commonAmt;
+
         } else {
           const input = groupAmounts.querySelector(
             `[data-student-amount="${CSS.escape(id)}"]`
@@ -764,7 +752,6 @@ import { onAuthStateChanged } from
           "Enter a valid amount for every selected student.",
           "error"
         );
-
         return;
       }
     }
@@ -806,7 +793,6 @@ import { onAuthStateChanged } from
 
       assignments.forEach(({ student, amount }) => {
         const feeRef = doc(collection(db, "fees"));
-
         const schedule = schedules.get(student.id) || null;
 
         const finalDueDate =
@@ -869,9 +855,11 @@ import { onAuthStateChanged } from
   // AMOUNT VALIDATION AND STATUS MANAGEMENT
   // -----------------------------------------------
 
-  const cents = value => Math.round(Number(value) * 100);
+  const cents = value =>
+    Math.round(Number(value) * 100);
 
-  const rupees = value => value / 100;
+  const rupees = value =>
+    value / 100;
 
   const feeStatus = (paid, total) =>
     paid >= total
@@ -918,14 +906,16 @@ import { onAuthStateChanged } from
     const date = dateFromInput(value);
 
     if (!date || dateToInput(date) !== value) {
-      throw new Error("Select a valid due/payment date.");
+      throw new Error(
+        "Select a valid due/payment date."
+      );
     }
 
     return value;
   }
 
   // -----------------------------------------------
-  // LOAD RECORDS AND UPDATE FINANCIAL OVERVIEW
+  // LOAD RECORDS
   // -----------------------------------------------
 
   function refreshStudentFilter() {
@@ -950,11 +940,9 @@ import { onAuthStateChanged } from
 
     setSelectOptions(
       select,
-
       [...all.values()].sort((a, b) =>
         studentName(a).localeCompare(studentName(b))
       ),
-
       "All students"
     );
 
@@ -965,6 +953,7 @@ import { onAuthStateChanged } from
 
   async function reloadRecords() {
     const [feeSnapshot, paymentSnapshot] = await Promise.all([
+
       getDocsFromServer(
         query(
           collection(db, "fees"),
@@ -1002,6 +991,10 @@ import { onAuthStateChanged } from
     renderDueMissPayments();
     updateSummary();
   }
+
+  // -----------------------------------------------
+  // FINANCIAL OVERVIEW
+  // -----------------------------------------------
 
   function updateSummary() {
     const totalAssigned = fees.reduce(
@@ -1053,7 +1046,9 @@ import { onAuthStateChanged } from
     };
 
     Object.entries(values).forEach(([id, value]) => {
-      if ($(id)) $(id).textContent = value;
+      if ($(id)) {
+        $(id).textContent = value;
+      }
     });
   }
 
@@ -1105,7 +1100,10 @@ import { onAuthStateChanged } from
 
     return statusLabel(state) +
       (
-        hasPending(fee, installment ? installment.number : null)
+        hasPending(
+          fee,
+          installment ? installment.number : null
+        )
           ? " · Pending review"
           : ""
       );
@@ -1145,9 +1143,7 @@ import { onAuthStateChanged } from
       if (
         cents(fee.amount || 0) <=
         cents(fee.amountPaid || 0)
-      ) {
-        return;
-      }
+      ) return;
 
       const installmentPlan =
         fee.paymentPlan === "installments" &&
@@ -1206,7 +1202,9 @@ import { onAuthStateChanged } from
       });
     });
 
-    items.sort((a, b) => a.date.localeCompare(b.date));
+    items.sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
 
     items.forEach(item => {
       addRow(body, item.values);
@@ -1216,7 +1214,6 @@ import { onAuthStateChanged } from
       emptyRow(
         body,
         8,
-
         overdue
           ? "No overdue payments."
           : "No outstanding payments due today."
@@ -1241,7 +1238,7 @@ import { onAuthStateChanged } from
   }
 
   // -----------------------------------------------
-  // INSTALLMENT DETAILS
+  // STUDENT-WISE INSTALLMENT DETAILS
   // -----------------------------------------------
 
   function createInstallmentDetails(fee) {
@@ -1267,6 +1264,7 @@ import { onAuthStateChanged } from
       "Paid",
       "Balance",
       "Status"
+
     ].forEach(label => {
       const th = document.createElement("th");
 
@@ -1280,9 +1278,13 @@ import { onAuthStateChanged } from
 
     fee.installments.forEach(item => {
       addRow(body, [
+
         item.number,
+
         item.dueDate,
+
         money(item.amount),
+
         money(item.amountPaid),
 
         money(
@@ -1318,7 +1320,6 @@ import { onAuthStateChanged } from
 
   function actionCell(actions) {
     const cell = document.createElement("td");
-
     cell.className = "fee-action-cell";
 
     actions.forEach(({ action, label, id, status }) => {
@@ -1339,7 +1340,9 @@ import { onAuthStateChanged } from
       button.dataset.feesAction = action;
       button.dataset.recordId = id;
 
-      if (status) button.dataset.nextStatus = status;
+      if (status) {
+        button.dataset.nextStatus = status;
+      }
 
       button.disabled = busy;
 
@@ -1350,11 +1353,15 @@ import { onAuthStateChanged } from
   }
 
   // -----------------------------------------------
-  // STUDENT-WISE FEE RECORDS
+  // NEW COMBINED FEE RECORDS TABLE
   // -----------------------------------------------
 
   function renderFees() {
     feeBody.replaceChildren();
+
+    const studentId = $("fee-record-student-filter").value;
+
+    const studentWise = Boolean(studentId);
 
     const term = $("fee-record-search").value
       .trim()
@@ -1362,79 +1369,143 @@ import { onAuthStateChanged } from
 
     const filter = $("fee-record-status").value;
 
-    const visible = fees.filter(fee => {
+    // ---------------------------------------------
+    // SEARCH AND STATUS FILTER
+    // ---------------------------------------------
+
+    function matches(fee, installment = null) {
+
+      const record = installment || fee;
+
       const state = feeStatus(
-        cents(fee.amountPaid || 0),
-        cents(fee.amount || 0)
+        cents(record.amountPaid || 0),
+        cents(record.amount || 0)
       );
 
-      return selectedStudent(fee) &&
-        [
-          fee.studentName,
-          fee.feeType,
-          fee.description,
-          actualStatus(fee)
-        ].join(" ").toLowerCase().includes(term) &&
+      const matchesStatus =
+        filter === "all" ||
         (
-          filter === "all" ||
-          (
-            filter === "pending_review"
-              ? hasPending(fee)
-              : state === filter
-          )
+          filter === "pending_review"
+
+            ? hasPending(
+                fee,
+                installment ? installment.number : null
+              )
+
+            : state === filter
         );
 
-    }).sort((a, b) =>
-      dateValue(b.createdAt) - dateValue(a.createdAt)
-    );
+      const searchable = [
 
-    if (!visible.length) {
-      emptyRow(feeBody, 10, "No matching fee records.");
+        fee.studentName,
+
+        fee.feeType,
+
+        fee.description,
+
+        actualStatus(fee, installment),
+
+        installment
+          ? "Installment " + installment.number
+          : fee.paymentPlan,
+
+        installment?.dueDate || effectiveDueDate(fee)
+
+      ].join(" ").toLowerCase();
+
+      return matchesStatus && searchable.includes(term);
     }
 
-    visible.forEach(fee => {
+    // ---------------------------------------------
+    // COMMON TABLE ROW
+    // ---------------------------------------------
+
+    function addFeeRow(
+      fee,
+      installment = null,
+      firstInPlan = false
+    ) {
+
+      const record = installment || fee;
+
       const installmentPlan =
         fee.paymentPlan === "installments";
 
-      const row = addRow(feeBody, [
-        fee.studentName || "—",
-        fee.feeType || "General",
-        money(fee.amount),
-        money(fee.amountPaid),
+      const balance = Math.max(
+        0,
+        cents(record.amount || 0) -
+        cents(record.amountPaid || 0)
+      );
 
-        money(
-          rupees(
-            Math.max(
-              0,
-              cents(fee.amount) -
-              cents(fee.amountPaid || 0)
+      const planLabel = installment
+
+        ? "Installment " +
+          installment.number +
+          " / " +
+          fee.installments.length
+
+        : installmentPlan
+
+          ? (
+              fee.installments?.length
+
+                ? "Installments (" +
+                  fee.installments.length + ")"
+
+                : "Installments (schedule unavailable)"
             )
-          )
-        ),
 
-        effectiveDueDate(fee) || "—",
+          : "One-time payment";
 
-        installmentPlan
-          ? "Installments"
-          : "One-time payment",
+      const row = addRow(feeBody, [
 
-        actualStatus(fee) +
+        fee.studentName || "—",
+
+        fee.feeType || "General",
+
+        money(record.amount),
+
+        money(record.amountPaid),
+
+        money(rupees(balance)),
+
+        (
+          installment
+            ? installment.dueDate
+            : effectiveDueDate(fee)
+        ) || "—",
+
+        planLabel,
+
+        actualStatus(fee, installment) +
           (
             fee.feeDeleteToken
               ? " · Deletion paused"
               : ""
-          ),
-
-        installmentPlan
-          ? `${fee.installments?.length || 0} installments`
-          : "—"
+          )
       ]);
+
+      if (installment) {
+
+        row.classList.add("fee-flat-installment");
+
+        if (firstInPlan) {
+          row.classList.add("fee-plan-start");
+        }
+      }
+
+      // Existing actions target the complete assigned fee.
 
       row.appendChild(
         actionCell([
+
           {
             action: "edit-fee",
-            label: "Edit",
+
+            label: installment
+              ? "Edit plan"
+              : "Edit",
+
             id: fee.id
           },
 
@@ -1442,38 +1513,132 @@ import { onAuthStateChanged } from
             action: "delete-fee",
 
             label: fee.feeDeleteToken
+
               ? "Retry Delete"
-              : "Delete",
+
+              : installment
+
+                ? "Delete fee"
+
+                : "Delete",
 
             id: fee.id
           },
 
           ...(
             fee.feeDeleteToken
+
               ? [{
                   action: "cancel-delete",
                   label: "Cancel Deletion",
                   id: fee.id
                 }]
+
               : []
           )
         ])
       );
+    }
 
-      if (installmentPlan && fee.installments?.length) {
+    // ---------------------------------------------
+    // FILTER STUDENT RECORDS
+    // ---------------------------------------------
+
+    const visibleFees = fees
+
+      .filter(fee =>
+        !studentId || fee.studentId === studentId
+      )
+
+      .sort((a, b) =>
+        dateValue(b.createdAt) -
+        dateValue(a.createdAt)
+      );
+
+    visibleFees.forEach(fee => {
+
+      const installments =
+
+        fee.paymentPlan === "installments" &&
+        Array.isArray(fee.installments)
+
+          ? fee.installments
+
+          : [];
+
+      // -------------------------------------------
+      // ALL STUDENTS VIEW
+      // Show individual installments only.
+      // Do not show the main installment fee record.
+      // -------------------------------------------
+
+      if (!studentWise && installments.length) {
+
+        const visibleInstallments = [...installments]
+
+          .sort((a, b) =>
+            Number(a.number) - Number(b.number)
+          )
+
+          .filter(item => matches(fee, item));
+
+        visibleInstallments.forEach((item, index) => {
+
+          addFeeRow(
+            fee,
+            item,
+            index === 0
+          );
+        });
+
+        return;
+      }
+
+      // -------------------------------------------
+      // STUDENT-WISE VIEW
+      // Show main fee and the full installment schedule.
+      // -------------------------------------------
+
+      if (
+        !matches(fee) &&
+        !(
+          studentWise &&
+          installments.some(item => matches(fee, item))
+        )
+      ) {
+        return;
+      }
+
+      addFeeRow(fee);
+
+      if (studentWise && installments.length) {
+
         const detailsRow = document.createElement("tr");
 
         detailsRow.className = "fee-installment-row";
 
         const cell = document.createElement("td");
-        cell.colSpan = 10;
 
-        cell.appendChild(createInstallmentDetails(fee));
+        cell.colSpan = 9;
+
+        cell.appendChild(
+          createInstallmentDetails(fee)
+        );
 
         detailsRow.appendChild(cell);
+
         feeBody.appendChild(detailsRow);
       }
     });
+
+    if (!feeBody.children.length) {
+
+      emptyRow(
+        feeBody,
+        9,
+        "No matching fee records."
+      );
+    }
   }
 
   // -----------------------------------------------
@@ -1505,7 +1670,8 @@ import { onAuthStateChanged } from
     const pending = payments.filter(
       payment => isPendingReview(payment.status)
     ).sort((a, b) =>
-      dateValue(b.createdAt) - dateValue(a.createdAt)
+      dateValue(b.createdAt) -
+      dateValue(a.createdAt)
     );
 
     if (!pending.length) {
@@ -1517,6 +1683,7 @@ import { onAuthStateChanged } from
     }
 
     pending.forEach(payment => {
+
       const row = addRow(pendingPaymentBody, [
         payment.studentName || "—",
         payment.feeType || "—",
@@ -1533,7 +1700,7 @@ import { onAuthStateChanged } from
   }
 
   // -----------------------------------------------
-  // TRANSACTION HISTORY
+  // PAYMENT TRANSACTION HISTORY
   // -----------------------------------------------
 
   function renderPayments() {
@@ -1546,7 +1713,9 @@ import { onAuthStateChanged } from
     const filter = $("payment-status-filter").value;
 
     const visible = payments.filter(payment =>
+
       selectedStudent(payment) &&
+
       [
         payment.studentName,
         payment.feeType,
@@ -1554,22 +1723,32 @@ import { onAuthStateChanged } from
         paymentStatusLabel(payment.status),
         payment.method,
         payment.paymentDate
+
       ].join(" ").toLowerCase().includes(term) &&
+
       (
         filter === "all" ||
+
         (
           filter === "pending"
+
             ? isPendingReview(payment.status)
+
             : filter === payment.status
         )
       )
 
     ).sort((a, b) =>
-      dateValue(b.createdAt) - dateValue(a.createdAt)
+      dateValue(b.createdAt) -
+      dateValue(a.createdAt)
     );
 
     if (!visible.length) {
-      emptyRow(paymentBody, 11, "No matching transactions.");
+      emptyRow(
+        paymentBody,
+        11,
+        "No matching transactions."
+      );
     }
 
     visible.forEach(payment => {
@@ -1578,23 +1757,36 @@ import { onAuthStateChanged } from
       );
 
       const row = addRow(paymentBody, [
+
         formatDate(payment.createdAt),
+
         payment.studentName || "—",
+
         linkedFee?.feeType || payment.feeType || "—",
+
         installmentLabel(payment),
+
         money(payment.amount),
+
         payment.method || "—",
+
         payment.paymentDate || "—",
+
         payment.transactionReference || "—",
+
         paymentStatusLabel(payment.status),
+
         formatDate(payment.reviewedAt)
       ]);
 
       row.appendChild(
         actionCell([
+
           ...(
             isPendingReview(payment.status)
+
               ? reviewActions(payment)
+
               : []
           ),
 
@@ -1615,7 +1807,7 @@ import { onAuthStateChanged } from
   }
 
   // -----------------------------------------------
-  // SECURE RECORD VALIDATION
+  // RECORD OWNERSHIP AND CHANGE VALIDATION
   // -----------------------------------------------
 
   function assertOwned(record) {
@@ -1627,7 +1819,9 @@ import { onAuthStateChanged } from
   }
 
   function fingerprint(record, kind) {
+
     const fields = kind === "fee"
+
       ? [
           "academyId",
           "studentId",
@@ -1642,6 +1836,7 @@ import { onAuthStateChanged } from
           "updatedAt",
           "feeDeleteToken"
         ]
+
       : [
           "academyId",
           "studentId",
@@ -1676,6 +1871,7 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   function paymentDeltaUpdate(fee, payment, nextPayment) {
+
     const before = payment.status === "approved"
       ? validAmount(payment.amount)
       : 0;
@@ -1696,7 +1892,8 @@ import { onAuthStateChanged } from
 
     const total = validAmount(fee.amount);
 
-    const paid = cents(fee.amountPaid || 0) + delta;
+    const paid =
+      cents(fee.amountPaid || 0) + delta;
 
     if (paid < 0 || paid > total) {
       throw new Error(
@@ -1711,6 +1908,7 @@ import { onAuthStateChanged } from
     };
 
     if (fee.paymentPlan === "installments") {
+
       const installments = (fee.installments || [])
         .map(item => ({ ...item }));
 
@@ -1760,7 +1958,12 @@ import { onAuthStateChanged } from
   // ATOMIC FIRESTORE PAYMENT UPDATE
   // -----------------------------------------------
 
-  async function mutatePayment(expected, changes, remove = false) {
+  async function mutatePayment(
+    expected,
+    changes,
+    remove = false
+  ) {
+
     const ref = doc(
       db,
       "paymentSubmissions",
@@ -1768,29 +1971,44 @@ import { onAuthStateChanged } from
     );
 
     await runTransaction(db, async transaction => {
+
       const snapshot = await transaction.get(ref);
 
       if (!snapshot.exists()) {
-        throw new Error("This transaction no longer exists.");
+        throw new Error(
+          "This transaction no longer exists."
+        );
       }
 
       const payment = snapshot.data();
 
       assertOwned(payment);
-      ensureUnchanged(payment, expected, "payment");
+
+      ensureUnchanged(
+        payment,
+        expected,
+        "payment"
+      );
 
       const next = remove
         ? null
         : { ...payment, ...changes };
 
-      if (next) validAmount(next.amount);
+      if (next) {
+        validAmount(next.amount);
+      }
 
       const needsFee =
         payment.status === "approved" ||
         next?.status === "approved";
 
       if (needsFee) {
-        const feeRef = doc(db, "fees", payment.feeId);
+
+        const feeRef = doc(
+          db,
+          "fees",
+          payment.feeId
+        );
 
         const feeSnap = await transaction.get(feeRef);
 
@@ -1838,7 +2056,12 @@ import { onAuthStateChanged } from
   // ACTION PROCESSOR
   // -----------------------------------------------
 
-  async function runAction(task, success, inEditor = false) {
+  async function runAction(
+    task,
+    success,
+    inEditor = false
+  ) {
+
     if (busy || !academyId || !adminUid) return;
 
     setBusy(true);
@@ -1851,13 +2074,20 @@ import { onAuthStateChanged } from
       await task();
 
     } catch (error) {
-      console.error("Fee management action failed:", error);
+
+      console.error(
+        "Fee management action failed:",
+        error
+      );
 
       const detail = error.code === "permission-denied"
+
         ? "Firestore denied this change. Check the updated fees and paymentSubmissions rules."
+
         : error.message || "Could not complete this action.";
 
       if (inEditor) {
+
         $("fee-edit-message").textContent = detail;
         $("fee-edit-message").hidden = false;
         $("fee-edit-message").className = "form-message error";
@@ -1880,6 +2110,7 @@ import { onAuthStateChanged } from
       showMessage(success, "success");
 
     } catch (error) {
+
       console.error("Refresh failed:", error);
 
       showMessage(
@@ -1897,7 +2128,10 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   async function reviewPayment(id, status) {
-    const payment = payments.find(item => item.id === id);
+
+    const payment = payments.find(
+      item => item.id === id
+    );
 
     if (
       busy ||
@@ -1929,7 +2163,14 @@ import { onAuthStateChanged } from
   const editorForm = $("fee-edit-form");
   const editorFields = $("fee-edit-fields");
 
-  function editorField(parent, id, label, value, options = {}) {
+  function editorField(
+    parent,
+    id,
+    label,
+    value,
+    options = {}
+  ) {
+
     const group = document.createElement("div");
     group.className = "form-group";
 
@@ -1945,6 +2186,7 @@ import { onAuthStateChanged } from
     input.id = id;
 
     if (options.choices) {
+
       options.choices.forEach(([key, title]) => {
         const option = document.createElement("option");
 
@@ -1959,6 +2201,7 @@ import { onAuthStateChanged } from
     }
 
     input.value = value ?? "";
+
     input.required = options.required !== false;
 
     if (options.maxLength) {
@@ -1975,6 +2218,7 @@ import { onAuthStateChanged } from
     }
 
     group.append(caption, input);
+
     parent.appendChild(group);
 
     return input;
@@ -1993,6 +2237,7 @@ import { onAuthStateChanged } from
     editorFields.replaceChildren();
 
     $("fee-edit-installments").replaceChildren();
+
     $("fee-edit-message").hidden = true;
 
     $("fee-edit-title").textContent =
@@ -2006,6 +2251,7 @@ import { onAuthStateChanged } from
       (record.feeType || "Fee");
 
     if (kind === "fee") {
+
       editorField(
         editorFields,
         "edit-fee-type",
@@ -2051,6 +2297,7 @@ import { onAuthStateChanged } from
       );
 
       if (installments) {
+
         const container = $("fee-edit-installments");
 
         const heading = document.createElement("h3");
@@ -2060,6 +2307,7 @@ import { onAuthStateChanged } from
         container.appendChild(heading);
 
         (record.installments || []).forEach((item, index) => {
+
           const row = document.createElement("div");
 
           row.className = "fee-editor-installment";
@@ -2089,6 +2337,7 @@ import { onAuthStateChanged } from
           );
 
           row.addEventListener("input", () => {
+
             const items = record.installments.map((_, i) => ({
               amount: cents(
                 $("edit-inst-amount-" + i).value
@@ -2115,6 +2364,7 @@ import { onAuthStateChanged } from
       }
 
     } else {
+
       editorField(
         editorFields,
         "edit-amount",
@@ -2146,6 +2396,7 @@ import { onAuthStateChanged } from
               !["upi", "bank-transfer"].includes(record.method)
 
                 ? [[record.method, record.method]]
+
                 : []
             )
           ]
@@ -2177,7 +2428,9 @@ import { onAuthStateChanged } from
 
             ...(
               record.status === "refunded"
+
                 ? [["refunded", "Refunded"]]
+
                 : []
             )
           ]
@@ -2202,6 +2455,7 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   function editFeeChanges(record) {
+
     const feeType = $("edit-fee-type").value.trim();
 
     if (!feeType) {
@@ -2210,7 +2464,6 @@ import { onAuthStateChanged } from
 
     const changes = {
       feeType,
-
       description: $("edit-description").value.trim()
     };
 
@@ -2219,6 +2472,7 @@ import { onAuthStateChanged } from
     let total;
 
     if (record.paymentPlan === "installments") {
+
       if (!record.installments?.length) {
         throw new Error(
           "This fee has no valid installment schedule."
@@ -2229,6 +2483,7 @@ import { onAuthStateChanged } from
 
       changes.installments = record.installments.map(
         (item, index) => {
+
           const amount = validAmount(
             $("edit-inst-amount-" + index).value
           );
@@ -2281,7 +2536,10 @@ import { onAuthStateChanged } from
       changes.dueDate = lastDate;
 
     } else {
-      total = validAmount($("edit-amount").value);
+
+      total = validAmount(
+        $("edit-amount").value
+      );
 
       changes.dueDate = validDate(
         $("edit-due-date").value
@@ -2307,6 +2565,7 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   async function saveEdit(event) {
+
     event.preventDefault();
 
     if (
@@ -2318,16 +2577,21 @@ import { onAuthStateChanged } from
     const { kind, record } = editing;
 
     if (kind === "fee") {
+
       await runAction(async () => {
+
         const changes = editFeeChanges(record);
 
         await runTransaction(db, async transaction => {
+
           const ref = doc(db, "fees", record.id);
 
           const snapshot = await transaction.get(ref);
 
           if (!snapshot.exists()) {
-            throw new Error("The fee no longer exists.");
+            throw new Error(
+              "The fee no longer exists."
+            );
           }
 
           assertOwned(snapshot.data());
@@ -2350,6 +2614,7 @@ import { onAuthStateChanged } from
       }, "Assigned fee updated.", true);
 
     } else {
+
       if (
         $("edit-status").value === "approved" ||
         record.status === "approved"
@@ -2360,10 +2625,13 @@ import { onAuthStateChanged } from
       }
 
       await runAction(async () => {
+
         const reference = $("edit-reference").value.trim();
 
         if (!reference) {
-          throw new Error("Enter the transaction reference.");
+          throw new Error(
+            "Enter the transaction reference."
+          );
         }
 
         const changes = {
@@ -2388,9 +2656,12 @@ import { onAuthStateChanged } from
             "approved",
             "rejected",
             "refunded"
+
           ].includes(changes.status)
         ) {
-          throw new Error("Choose a valid status.");
+          throw new Error(
+            "Choose a valid status."
+          );
         }
 
         await mutatePayment(record, changes);
@@ -2404,7 +2675,9 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   async function releaseDeleteToken(ref, token) {
+
     await runTransaction(db, async transaction => {
+
       const snapshot = await transaction.get(ref);
 
       if (!snapshot.exists()) return;
@@ -2414,6 +2687,7 @@ import { onAuthStateChanged } from
       assertOwned(current);
 
       if (current.feeDeleteToken === token) {
+
         transaction.update(ref, {
           feeDeleteToken: "",
           updatedAt: serverTimestamp()
@@ -2423,11 +2697,15 @@ import { onAuthStateChanged } from
   }
 
   async function cancelDelete(id) {
-    const fee = fees.find(item => item.id === id);
+
+    const fee = fees.find(
+      item => item.id === id
+    );
 
     if (!fee?.feeDeleteToken || busy) return;
 
     await runAction(
+
       () => releaseDeleteToken(
         doc(db, "fees", id),
         fee.feeDeleteToken
@@ -2442,32 +2720,44 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   async function deleteFee(id) {
-    const fee = fees.find(item => item.id === id);
+
+    const fee = fees.find(
+      item => item.id === id
+    );
 
     if (busy || !fee) return;
 
     if (!confirm(
-      "Delete this assigned fee? This removes it from the student's fee records. Fees with payment history must be reconciled first."
+      "Delete this assigned fee and its entire installment schedule, if applicable? Fees with payment history must be reconciled first."
     )) return;
 
     await runAction(async () => {
+
       const ref = doc(db, "fees", id);
 
       const token = doc(collection(db, "fees")).id;
 
-      // Temporarily prevent new payments during deletion.
+      // Prevent new student payments during deletion.
 
       await runTransaction(db, async transaction => {
+
         const snapshot = await transaction.get(ref);
 
         if (!snapshot.exists()) {
-          throw new Error("The fee no longer exists.");
+          throw new Error(
+            "The fee no longer exists."
+          );
         }
 
         const current = snapshot.data();
 
         assertOwned(current);
-        ensureUnchanged(current, fee, "fee");
+
+        ensureUnchanged(
+          current,
+          fee,
+          "fee"
+        );
 
         if (cents(current.amountPaid || 0) !== 0) {
           throw new Error(
@@ -2482,6 +2772,7 @@ import { onAuthStateChanged } from
       });
 
       try {
+
         const linked = await getDocsFromServer(
           query(
             collection(db, "paymentSubmissions"),
@@ -2499,10 +2790,13 @@ import { onAuthStateChanged } from
         }
 
         await runTransaction(db, async transaction => {
+
           const snapshot = await transaction.get(ref);
 
           if (!snapshot.exists()) {
-            throw new Error("The fee no longer exists.");
+            throw new Error(
+              "The fee no longer exists."
+            );
           }
 
           const current = snapshot.data();
@@ -2522,10 +2816,12 @@ import { onAuthStateChanged } from
         });
 
       } catch (error) {
+
         try {
           await releaseDeleteToken(ref, token);
 
         } catch (releaseError) {
+
           console.error(
             "Deletion lock release failed:",
             releaseError
@@ -2554,12 +2850,17 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   async function deletePayment(id) {
-    const payment = payments.find(item => item.id === id);
+
+    const payment = payments.find(
+      item => item.id === id
+    );
 
     if (busy || !payment) return;
 
     const warning = payment.status === "approved"
+
       ? "Delete this approved transaction? Its amount will be removed from the recorded fee and installment balance. This does not refund money."
+
       : "Permanently delete this payment transaction?";
 
     if (!confirm(warning)) return;
@@ -2571,17 +2872,21 @@ import { onAuthStateChanged } from
   }
 
   // -----------------------------------------------
-  // ACTION BUTTON EVENTS
+  // BUTTON ACTION EVENTS
   // -----------------------------------------------
 
   document.addEventListener("click", event => {
-    const button = event.target.closest("[data-fees-action]");
+
+    const button = event.target.closest(
+      "[data-fees-action]"
+    );
 
     if (!button || busy) return;
 
     const id = button.dataset.recordId;
 
     switch (button.dataset.feesAction) {
+
       case "refresh-records":
 
         runAction(
@@ -2632,11 +2937,17 @@ import { onAuthStateChanged } from
     }
   });
 
-  editorForm.addEventListener("submit", saveEdit);
+  editorForm.addEventListener(
+    "submit",
+    saveEdit
+  );
 
-  $("fee-edit-cancel").addEventListener("click", () => {
-    if (!busy) editor.close();
-  });
+  $("fee-edit-cancel").addEventListener(
+    "click",
+    () => {
+      if (!busy) editor.close();
+    }
+  );
 
   editor.addEventListener("cancel", event => {
     if (busy) event.preventDefault();
@@ -2681,7 +2992,9 @@ import { onAuthStateChanged } from
     "fee-installment-frequency",
     "fee-first-installment-date",
     "fee-due-date"
+
   ].forEach(id => {
+
     $(id).addEventListener(
       "input",
       renderSchedulePreview
@@ -2692,6 +3005,8 @@ import { onAuthStateChanged } from
       renderSchedulePreview
     );
   });
+
+  // Switching student changes the fee table display mode.
 
   $("fee-record-student-filter").addEventListener(
     "change",
@@ -2736,7 +3051,9 @@ import { onAuthStateChanged } from
   // -----------------------------------------------
 
   onAuthStateChanged(auth, async user => {
+
     if (!user) {
+
       showMessage(
         "Sign in as an active academy administrator.",
         "error"
@@ -2746,12 +3063,15 @@ import { onAuthStateChanged } from
     }
 
     try {
+
       const profileSnapshot = await getDoc(
         doc(db, "users", user.uid)
       );
 
       if (!profileSnapshot.exists()) {
-        throw new Error("User profile not found.");
+        throw new Error(
+          "User profile not found."
+        );
       }
 
       const profile = profileSnapshot.data();
@@ -2767,6 +3087,7 @@ import { onAuthStateChanged } from
       }
 
       adminUid = user.uid;
+
       academyId = profile.academyId;
 
       await Promise.all([
@@ -2775,6 +3096,7 @@ import { onAuthStateChanged } from
       ]);
 
       refreshStudentFilter();
+
       renderAll();
 
       updateModeVisibility();
@@ -2788,14 +3110,18 @@ import { onAuthStateChanged } from
       );
 
     } catch (error) {
+
       console.error(
         "Fees page initialization failed:",
         error
       );
 
       showMessage(
+
         error.code === "permission-denied"
+
           ? "Firestore denied access. Check users, fees and paymentSubmissions rules."
+
           : error.message || "Could not load the Fees page.",
 
         "error"
