@@ -121,6 +121,103 @@ document.addEventListener("DOMContentLoaded", () => {
     return new Date(year, month - 1, day);
   }
 
+  function setupClassPeriod(prefix, required = false) {
+  const startInput = document.getElementById(
+    prefix + "-class-start-date"
+  );
+
+  const durationInput = document.getElementById(
+    prefix + "-class-duration-months"
+  );
+
+  const endInput = document.getElementById(
+    prefix + "-class-end-date"
+  );
+
+  function read() {
+    if (!startInput || !durationInput || !endInput) {
+      return {};
+    }
+
+    const startValue = startInput.value;
+    const monthsValue = durationInput.value;
+
+    // Allow existing classes without duration details.
+    if (!required && !startValue && !monthsValue) {
+      return {
+        classStartDate: null,
+        classDurationMonths: null,
+        classEndDate: null
+      };
+    }
+
+    const start = parseLocalDate(startValue);
+    const months = Number(monthsValue);
+
+    if (
+      !startValue ||
+      Number.isNaN(start.getTime()) ||
+      localDateString(start) !== startValue ||
+      !Number.isInteger(months) ||
+      months < 1 ||
+      months > 12
+    ) {
+      throw new Error(
+        "Enter a valid class start date and duration between 1 and 12 months."
+      );
+    }
+
+    const lastDay = new Date(
+      start.getFullYear(),
+      start.getMonth() + months + 1,
+      0
+    ).getDate();
+
+    const end = new Date(
+      start.getFullYear(),
+      start.getMonth() + months,
+      Math.min(start.getDate() - 1, lastDay)
+    );
+
+    return {
+      classStartDate: startValue,
+      classDurationMonths: months,
+      classEndDate: localDateString(end)
+    };
+  }
+
+  function refresh() {
+    if (!endInput) return;
+
+    try {
+      endInput.value = read().classEndDate || "";
+    } catch {
+      endInput.value = "";
+    }
+  }
+
+  startInput?.addEventListener("input", refresh);
+  durationInput?.addEventListener("input", refresh);
+
+  return {
+    read,
+
+    load(record = {}) {
+      if (!startInput || !durationInput || !endInput) {
+        return;
+      }
+
+      startInput.value = record.classStartDate || "";
+      durationInput.value = record.classDurationMonths ?? "";
+
+      refresh();
+    }
+  };
+}
+
+const createClassPeriod = setupClassPeriod("create", true);
+const editClassPeriod = setupClassPeriod("edit");
+
   function formatDate(dateString) {
     return parseLocalDate(dateString).toLocaleDateString(undefined, {
       weekday: "long",
@@ -507,9 +604,20 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    try {
-      await addDoc(collection(db, "classes"), {
-        academyId: adminProfile.academyId,
+    let classPeriod;
+
+try {
+  classPeriod = createClassPeriod.read();
+} catch (error) {
+  showMessage(error.message, "error");
+  return;
+}
+
+try {
+  await addDoc(collection(db, "classes"), {
+    ...classPeriod,
+
+    academyId: adminProfile.academyId,
         className,
         description,
         status,
@@ -772,7 +880,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
       return `
         <tr>
-          <td><strong>${escapeHTML(item.className || "—")}</strong></td>
+          <td>
+      <strong>${escapeHTML(item.className || "—")}</strong>
+
+      <small style="display:block; color:#64748b; margin-top:5px;">
+        ${item.classStartDate && item.classEndDate
+          ? escapeHTML(item.classStartDate) + " to " +
+            escapeHTML(item.classEndDate)
+          : "Duration not set"}
+      </small>
+
+      ${item.classDurationMonths
+        ? `<small style="display:block; color:#64748b;">
+            ${escapeHTML(item.classDurationMonths)} month(s)
+          </small>`
+        : ""}
+    </td>
           <td>${subjectsList}</td>
           <td>${escapeHTML(item.status || "active")}</td>
           <td style="white-space:nowrap;">
@@ -809,6 +932,7 @@ document.addEventListener("DOMContentLoaded", () => {
       editClassName.value = item.className || "";
       editClassStatus.value = item.status || "active";
       editClassDescription.value = item.description || "";
+      editClassPeriod.load(item);
 
       renderEditSubjects(item.subjects || []);
       editModal.hidden = false;
@@ -995,6 +1119,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!id || !className) return;
 
+    let classPeriod;
+
+    try {
+      classPeriod = editClassPeriod.read();
+    } catch (error) {
+      window.alert(error.message);
+      return;
+    }
+
     let hasError = false;
     const subjectCards = editSubjectsContainer.querySelectorAll(".edit-subject-card");
     const parsedCards = [];
@@ -1103,6 +1236,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       await updateDoc(doc(db, "classes", id), {
+        ...classPeriod,
         className,
         status,
         description,
