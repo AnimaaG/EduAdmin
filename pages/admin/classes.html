@@ -343,6 +343,41 @@
               </select>
             </div>
 
+            <div class="form-group">
+              <label for="create-class-start-date">Class Start Date *</label>
+              <input
+                type="date"
+                id="create-class-start-date"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="create-class-duration-months">Duration (Months) *</label>
+              <input
+                type="number"
+                id="create-class-duration-months"
+                min="1"
+                max="12"
+                step="1"
+                placeholder="1 to 12 months"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="create-class-end-date">Class End Date</label>
+              <input
+                type="date"
+                id="create-class-end-date"
+                readonly
+              >
+              <small class="form-help">
+                Automatically calculated from the start date and duration.
+              </small>
+            </div>
+
+
             <div class="form-group full-width">
               <label for="create-class-description">Description</label>
               <textarea
@@ -551,6 +586,39 @@
             <option value="inactive">Inactive / Cancelled</option>
           </select>
         </div>
+
+        <div class="form-group">
+          <label for="edit-class-start-date">Class Start Date</label>
+          <input
+            type="date"
+            id="edit-class-start-date"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="edit-class-duration-months">Duration (Months)</label>
+          <input
+            type="number"
+            id="edit-class-duration-months"
+            min="1"
+            max="12"
+            step="1"
+            placeholder="1 to 12 months"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="edit-class-end-date">Class End Date</label>
+          <input
+            type="date"
+            id="edit-class-end-date"
+            readonly
+          >
+          <small class="form-help">
+            Automatically calculated from the class duration.
+          </small>
+        </div>
+
         <div class="form-group full-width">
           <label for="edit-class-description">Description</label>
           <textarea id="edit-class-description" rows="2"></textarea>
